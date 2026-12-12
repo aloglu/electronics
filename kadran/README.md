@@ -1,0 +1,99 @@
+# kadran
+
+kadran is a USB desk clock. Use one button to change the display and settings.
+You can set the time from a Linux computer or use Wi-Fi.
+
+## What you need
+
+- A Seeed Studio XIAO ESP32S3 board and a USB data cable.
+- A round 1.28-inch GC9A01 screen with 240 × 240 pixels and seven pins.
+- A breadboard, jumper wires, and a push button that connects two contacts when you press it.
+- A multimeter to check the wires.
+- Linux with Arduino CLI. The build used version 1.6.0.
+- Python 3 for the USB time tool. It needs no extra packages.
+
+## Prepare the software
+
+If you already have the board and libraries, skip this step.
+Run these commands in a terminal to install the tested versions.
+
+```bash
+arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+arduino-cli core install esp32:esp32@3.3.12 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+arduino-cli lib install "Adafruit BusIO@1.17.4" "Adafruit GFX Library@1.13.0" "Adafruit GC9A01A@1.2.0"
+```
+
+## Check the wiring
+
+Unplug USB. Leave all batteries disconnected. Use the pin labels on the board.
+See the [XIAO pin diagram](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/).
+This guide covers the seven-pin display used for this project. Check your display's
+supply voltage before you use a different module.
+
+Connect the wires in this order. GND is the common return path for the current.
+
+| XIAO | Other end | Use |
+| --- | --- | --- |
+| GND | Screen GND | Ground |
+| GND | One button contact | Ground |
+| D8 | Screen SCL | Clock signal |
+| D10 | Screen SDA | Picture data |
+| D1 | Screen DC | Select data or commands |
+| D3 | Screen CS | Select the screen |
+| D0 | Screen RST | Reset the screen |
+| D4 | Other button contact | Read the button |
+| 3V3 | Screen VCC | Supply 3.3 volts |
+
+With power off, set the meter to continuity mode. Touch the probes together to check for a beep.
+Check each wire from end to end. Each wire should give a steady beep.
+The two button contacts should give a steady beep only when you press the button.
+Check for loose wires and solder between pins. Check 3V3 and GND with the meter.
+If you hear a steady beep between them, stop. Find the short circuit before you connect USB.
+Keep VCC away from the 5 V pin. Connect USB last.
+
+## Run the clock
+
+Open a terminal in this folder. Close any serial monitor.
+Run the commands below one at a time. Use the port from the first command.
+Upload only if the build succeeds. Upload replaces the program on the board.
+
+```bash
+arduino-cli board list
+arduino-cli compile -b esp32:esp32:XIAO_ESP32S3 .
+arduino-cli upload -p /dev/ttyACM0 -b esp32:esp32:XIAO_ESP32S3 .
+```
+
+Wait for the clock face to appear. Run `python3 sync.py` to copy the computer's time
+and time zone. If the port changed, use the new port, for example
+`python3 sync.py --port /dev/ttyACM1`.
+
+After each restart, the clock starts at the time you compiled the sketch.
+Set the time again or wait for Wi-Fi to set it.
+
+## Use the button
+
+- Tap once to go forward. Tap twice quickly to go back.
+- Hold for one second to open SETUP. Release the button.
+- Tap to move. Hold to change the time format, motion, or Wi-Fi setting.
+- Hold on EXIT to return to the clock. Wait at least two seconds before you unplug it.
+  The clock saves the face and settings during this time.
+
+## Optional Wi-Fi time
+
+Wi-Fi is off at first. Unplug USB before you fit the antenna.
+Follow the [Seeed instructions](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/).
+Check the wires again before you reconnect USB.
+
+Run `python3 sync.py --wifi` in a private terminal. Enter your 2.4 GHz network name
+and password when the tool asks. The board saves the password without encryption.
+Use a board you control. Keep the password out of the source files.
+
+Open SETUP. WAIT means the clock is trying to get the time from pool.ntp.org.
+OK means it succeeded. It checks again after six hours.
+RETRY means it will try again in five minutes. The radio switches off between attempts.
+
+Turn Wi-Fi off in SETUP to keep the details for later.
+Run `python3 sync.py --forget` to remove them from the settings.
+This does not securely erase the board's memory.
+
+See the [source guide](src/README.md) or [test instructions](tests/README.md).

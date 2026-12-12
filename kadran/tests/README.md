@@ -1,0 +1,24 @@
+# Test the clock on Linux
+
+You do not need a board for these tests. Open a terminal in the project folder above this folder.
+
+## USB tool
+
+Use Python 3. Run `python3 tests/test_sync.py`.
+The test uses a simulated USB port and fake network details.
+It checks the messages for the time, Wi-Fi setup, and removal of the network.
+It also checks that the tool stops if the board gives the wrong reply.
+
+## Clock and display
+
+Use Bash and a C++17 compiler that supports checks for undefined behavior.
+These checks catch errors such as invalid arithmetic.
+Install Adafruit GFX as shown in the [project guide](../README.md).
+
+Run `bash tests/test.sh`. Look for `Clock tests passed.`
+The tests check button presses, dates, saved settings, and retry times.
+They also draw each face in memory. Check the actual screen and Wi-Fi on the board.
+
+The script looks for the GFX library in `~/Arduino/libraries/Adafruit_GFX_Library`.
+If you use another folder, set `GFX_DIR` to the folder that contains `glcdfont.c`.
+The script uses `c++` by default. To use Zig instead, run `CXX=zig bash tests/test.sh`.

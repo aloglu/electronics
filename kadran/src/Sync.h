@@ -1,0 +1,117 @@
+#pragma once
+#include "Controls.h"
+#include "Clock.h"
+#include <Preferences.h>
+#include <WiFi.h>
+#include <esp_netif_sntp.h>
+
+namespace deck {
+struct Network {
+  char name[33]={};
+  char key[64]={};
+};
+struct Sync {
+  Preferences store;
+  Network net;
+  Schedule schedule;
+  bool running=false, listening=false, available=false;
+  uint32_t began=0;
+  const char *source="BUILD TIME";
+  const char *status="USB";
+  bool configured()const{return net.name[0]!=0;}
+  void begin(State& st,int count){
+    // Keep the original settings key and USB replies for existing boards.
+    available=store.begin("neondeck",false);
+    String zone="UTC0";
+    if(available){
+      st.restore(store.getUChar("settings",32),count);
+      if(store.getBytesLength("net")==sizeof net)store.getBytes("net",&net,sizeof net);
+      zone=store.getString("zone","UTC0");
+    }
+    if(!configured())st.wifi=false;
+    setenv("TZ",zone.c_str(),1);tzset();compileTime();
+    status=configured()?(st.wifi?"WAIT":"OFF"):"USB";
+  }
+  void stop(){
+    if(listening)esp_netif_sntp_deinit();
+    if(running)WiFi.mode(WIFI_OFF);
+    running=listening=false;
+  }
+  void reset(const State& st){
+    stop();schedule.armed=false;
+    status=!configured()?"USB":st.wifi?"WAIT":"OFF";
+  }
+  void poll(const State& st,uint32_t now){
+    if(!st.wifi || !configured())return;
+    if(!running){
+      if(!schedule.ready(now))return;
+      WiFi.persistent(false);
+      WiFi.mode(WIFI_STA);
+      WiFi.setAutoReconnect(false);
+      WiFi.begin(net.name,net.key);
+      began=now;running=true;status="WAIT";
+      return;
+    }
+    if(!listening && WiFi.status()==WL_CONNECTED){
+      esp_sntp_config_t config=ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
+      listening=esp_netif_sntp_init(&config)==ESP_OK;
+    }
+    bool done=listening && esp_netif_sntp_sync_wait(0)==ESP_OK;
+    if(done || now-began>=25000){
+      stop();schedule.after(now,done);
+      status=done?"OK":"RETRY";
+      if(done)source="NETWORK TIME";
+    }
+  }
+  bool save(const State& st){
+    return available && store.putUChar("settings",st.pack())==1;
+  }
+  // Accept one newline-terminated USB request. Never echo the password.
+  bool command(char* msg,State& st){
+    if(msg[0]=='T' && setLocal(msg+1)){source="USB TIME";return true;}
+    if(!available)return false;
+    if(msg[0]=='Z' && msg[1] && strlen(msg+1)<100){
+      if(!store.putString("zone",msg+1))return false;
+      setenv("TZ",msg+1,1);tzset();return true;
+    }
+    if(!strcmp(msg,"FORGET")){
+      st.wifi=false;stop();
+      if(store.isKey("net") && !store.remove("net"))return false;
+      net=Network{};reset(st);return save(st);
+    }
+    if(msg[0]=='W'){
+      char* key=strchr(msg+1,'\t');
+      if(!key)return false;
+      *key++=0;
+      if(!msg[1] || strlen(msg+1)>32 || strlen(key)<8 || strlen(key)>63)return false;
+      Network next;
+      strcpy(next.name,msg+1);strcpy(next.key,key);
+      if(store.putBytes("net",&next,sizeof next)!=sizeof next)return false;
+      net=next;st.wifi=true;reset(st);return save(st);
+    }
+    return false;
+  }
+  bool read(State& st){
+    static char input[160];
+    static size_t n=0;
+    static bool bad=false;
+    while(Serial.available()){
+      int c=Serial.read();
+      if(c=='\r')continue;
+      if(c=='\n'){
+        input[n]=0;
+        if(!bad && !strcmp(input,"NEON?")){
+          n=0;Serial.println("NEONDECK/1");return false;
+        }
+        bool ok=!bad && n && command(input,st);
+        memset(input,0,sizeof input);n=0;bad=false;
+        Serial.println(ok?"OK":"ERROR");
+        return ok;
+      }
+      if(c<=0 || n>=sizeof input-1)bad=true;
+      else input[n++]=char(c);
+    }
+    return false;
+  }
+};
+}
