@@ -161,7 +161,6 @@ struct Hub {
     WiFi.disconnect(true);
     WiFi.mode(WIFI_AP);
     WiFi.setSleep(false);
-    WiFi.setTxPower(WIFI_POWER_11dBm);
     WiFi.softAP("KADRAN-HUB", nullptr, 6);
     IPAddress ip = WiFi.softAPIP();
     dns.start(53, "*", ip);
@@ -188,7 +187,6 @@ struct Hub {
       WiFi.persistent(false);
       WiFi.mode(WIFI_STA);
       WiFi.setSleep(false);
-      WiFi.setTxPower(WIFI_POWER_11dBm);
       WiFi.setAutoReconnect(true);
       WiFi.begin(sync.net.name, sync.net.key);
       strcpy(badge, "CONNECTING");
@@ -602,14 +600,14 @@ struct Hub {
         lastActivity = now;
         dirty = true;
         startServer();
-      } else if (now - connectStart >= 7000) {
-        startAP(now);
+      } else if (int32_t(millis() - connectStart) >= 7000) {
+        startAP(millis());
       }
       return;
     }
     if (isAP) dns.processNextRequest();
     if (serverStarted) server.handleClient();
-    if (now - lastActivity >= idleTimeoutMs) {
+    if (active && int32_t(millis() - lastActivity) >= int32_t(idleTimeoutMs)) {
       stop(st);
     }
   }
