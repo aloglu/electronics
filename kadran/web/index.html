@@ -187,6 +187,27 @@ html,body{
   display:grid;grid-template-columns:repeat(4,1fr);gap:6px;
   margin-bottom:10px;
 }
+/* Emoji tray */
+.emoji-tray{
+  display:none;
+  background:var(--tray);border:2px solid var(--border);
+  padding:8px;margin-bottom:10px;
+}
+.emoji-tray.show{display:block;}
+.emoji-grid{
+  display:grid;grid-template-columns:repeat(8,1fr);gap:4px;
+  margin-bottom:8px;
+}
+.emoji-btn{
+  appearance:none;border:2px solid transparent;background:var(--card);
+  font-size:20px;line-height:1;padding:5px 0;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+}
+.emoji-btn.active{border-color:var(--blue);background:var(--yellow);}
+.emoji-input{
+  width:78px;text-align:center;font-size:18px;padding:5px 6px;
+  border:2px solid var(--border);background:var(--field-bg);color:var(--ink);
+}
 .swatches{
   display:grid;grid-template-columns:repeat(7,1fr);gap:6px;
   margin:10px 0;
@@ -357,7 +378,15 @@ html,body{
         <button class="btn sm" data-tool="pixel">PIXEL</button>
         <button class="btn sm" data-tool="fill">FILL</button>
         <button class="btn sm" data-tool="eraser">ERASE</button>
-        <button class="btn sm yellow" onclick="openMediaPicker()">+ MEDIA</button>
+        <button class="btn sm" data-tool="emoji">EMOJI</button>
+      </div>
+
+      <div class="emoji-tray" id="emojiTray">
+        <div class="emoji-grid" id="emojiGrid"></div>
+        <div class="row spread" style="gap:6px;">
+          <input class="emoji-input" id="emojiCustom" maxlength="8" value="🔥" placeholder="🔥" oninput="setCustomEmoji(this.value)" title="Type any emoji from your keyboard">
+          <button class="btn sm yellow" style="flex:1;" onclick="openStickerModal()">PLACE / ROTATE</button>
+        </div>
       </div>
 
       <div class="slider-row">
@@ -510,6 +539,33 @@ html,body{
   </div>
 </nav>
 
+<!-- Sticker (Movable / Rotatable Emoji) Modal -->
+<div class="modal" id="stickerModal">
+  <div class="modal-box">
+    <div class="panel-hdr">
+      <span class="panel-title">PLACE EMOJI STICKER</span>
+      <button class="btn sm" onclick="closeStickerModal()">✕</button>
+    </div>
+    <div class="crop-stage" id="stickerStage">
+      <canvas id="stickerCanvas" width="240" height="240"></canvas>
+    </div>
+    <div class="slider-row">
+      <span class="mono" style="font-size:11px;font-weight:800;">SIZE</span>
+      <input type="range" id="stkSize" min="24" max="160" value="76" oninput="renderStickerPreview()">
+      <span class="mono" id="stkSizeVal" style="font-size:11px;width:36px;text-align:right;">76</span>
+    </div>
+    <div class="slider-row">
+      <span class="mono" style="font-size:11px;font-weight:800;">ANGLE</span>
+      <input type="range" id="stkAngle" min="-180" max="180" value="0" oninput="renderStickerPreview()">
+      <span class="mono" id="stkAngleVal" style="font-size:11px;width:36px;text-align:right;">0°</span>
+    </div>
+    <div class="row stretch">
+      <button class="btn" onclick="centerSticker()">CENTER</button>
+      <button class="btn primary" onclick="stampStickerToCanvas()">STAMP ON CANVAS</button>
+    </div>
+  </div>
+</div>
+
 <!-- Media Crop & Clip Modal -->
 <div class="modal" id="mediaModal">
   <div class="modal-box">
@@ -634,17 +690,51 @@ pickWrap.innerHTML='<input type="color" value="#DF4523">';
 pickWrap.querySelector('input').oninput=(e)=>setColor(e.target.value,pickWrap);
 swGrid.appendChild(pickWrap);
 
+const EMOJIS=['🔥','⭐','❤️','😀','👾','🌙','⚡','🎵','☕','🐱','🍕','🌈','💀','🚀','👀','✨'];
+let currentEmoji='🔥';
+let stkPos={x:120,y:120}, stkDrag=null;
+
+// Build emoji quick-pick grid
+const emojiGrid=document.getElementById('emojiGrid');
+EMOJIS.forEach((em,i)=>{
+  const b=document.createElement('button');
+  b.className='emoji-btn'+(i===0?' active':'');
+  b.textContent=em;
+  b.onclick=()=>selectEmoji(em,b);
+  emojiGrid.appendChild(b);
+});
+function selectEmoji(em,el){
+  currentEmoji=em;
+  document.getElementById('emojiCustom').value=em;
+  document.querySelectorAll('.emoji-btn').forEach(x=>x.classList.remove('active'));
+  if(el)el.classList.add('active');
+  updateToolSpec();
+}
+function setCustomEmoji(val){
+  const v=(val||'').trim();
+  if(!v)return;
+  currentEmoji=v;
+  document.querySelectorAll('.emoji-btn').forEach(x=>x.classList.toggle('active',x.textContent===v));
+  updateToolSpec();
+}
+
 // Tool selection
 document.querySelectorAll('#toolBar [data-tool]').forEach(b=>{
   b.onclick=()=>{
     tool=b.dataset.tool;
     document.querySelectorAll('#toolBar [data-tool]').forEach(x=>x.classList.remove('active'));
     b.classList.add('active');
+    document.getElementById('emojiTray').classList.toggle('show',tool==='emoji');
     updateToolSpec();
   };
 });
 
+function emojiStampPx(){return Math.round(16+brushSize*3.4);}
 function updateToolSpec(){
+  if(tool==='emoji'){
+    document.getElementById('toolSpec').textContent='STAMP '+currentEmoji+' · '+emojiStampPx()+'PX'+(symmetry>1?' · '+symmetry+'×':'');
+    return;
+  }
   document.getElementById('toolSpec').textContent=tool.toUpperCase()+' · '+brushSize+'PX'+(symmetry>1?' · '+symmetry+'×':'');
 }
 function setSize(v){
@@ -825,6 +915,84 @@ function floodFill(sx,sy,hex){
   markDirty(minX,minY,maxX-minX+1,maxY-minY+1);
 }
 
+function drawEmojiAt(targetCtx,em,x,y,px,angleDeg){
+  targetCtx.save();
+  targetCtx.translate(x,y);
+  if(angleDeg)targetCtx.rotate(angleDeg*Math.PI/180);
+  targetCtx.font=px+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  targetCtx.textAlign='center';
+  targetCtx.textBaseline='middle';
+  targetCtx.fillText(em,0,px*0.05);
+  targetCtx.restore();
+}
+function stampEmojiTap(pt){
+  const px=emojiStampPx();
+  const r=Math.ceil(px*0.75);
+  const pts=symPoints(pt);
+  for(const p of pts){
+    drawEmojiAt(ctx,currentEmoji,p.x,p.y,px,0);
+    markDirty(p.x-r,p.y-r,r*2,r*2);
+  }
+  pushHistory();
+}
+
+// Movable / rotatable sticker modal (Option B)
+const stickerCanvas=document.getElementById('stickerCanvas');
+const stickerCtx=stickerCanvas.getContext('2d');
+const stickerStage=document.getElementById('stickerStage');
+function openStickerModal(){
+  stkPos={x:120,y:120};
+  document.getElementById('stkSize').value=76;
+  document.getElementById('stkAngle').value=0;
+  renderStickerPreview();
+  document.getElementById('stickerModal').classList.add('open');
+}
+function closeStickerModal(){
+  document.getElementById('stickerModal').classList.remove('open');
+}
+function centerSticker(){
+  stkPos={x:120,y:120};
+  document.getElementById('stkAngle').value=0;
+  renderStickerPreview();
+}
+function renderStickerPreview(){
+  const px=+document.getElementById('stkSize').value;
+  const ang=+document.getElementById('stkAngle').value;
+  document.getElementById('stkSizeVal').textContent=px;
+  document.getElementById('stkAngleVal').textContent=ang+'°';
+  stickerCtx.clearRect(0,0,240,240);
+  stickerCtx.drawImage(pad,0,0);
+  drawEmojiAt(stickerCtx,currentEmoji,stkPos.x,stkPos.y,px,ang);
+}
+stickerStage.addEventListener('pointerdown',e=>{
+  stickerStage.setPointerCapture(e.pointerId);
+  const r=stickerStage.getBoundingClientRect();
+  stkDrag={
+    dx:stkPos.x-(e.clientX-r.left)*(240/r.width),
+    dy:stkPos.y-(e.clientY-r.top)*(240/r.height)
+  };
+});
+stickerStage.addEventListener('pointermove',e=>{
+  if(!stkDrag)return;
+  const r=stickerStage.getBoundingClientRect();
+  stkPos={
+    x:(e.clientX-r.left)*(240/r.width)+stkDrag.dx,
+    y:(e.clientY-r.top)*(240/r.height)+stkDrag.dy
+  };
+  renderStickerPreview();
+});
+stickerStage.addEventListener('pointerup',()=>{stkDrag=null;});
+function stampStickerToCanvas(){
+  const px=+document.getElementById('stkSize').value;
+  const ang=+document.getElementById('stkAngle').value;
+  const r=Math.ceil(px*0.85);
+  drawEmojiAt(ctx,currentEmoji,stkPos.x,stkPos.y,px,ang);
+  pushHistory();
+  markDirty(stkPos.x-r,stkPos.y-r,r*2,r*2);
+  closeStickerModal();
+  toast('STAMPED '+currentEmoji);
+}
+
 pad.addEventListener('pointerdown',e=>{
   e.preventDefault();
   pad.setPointerCapture(e.pointerId);
@@ -832,6 +1000,10 @@ pad.addEventListener('pointerdown',e=>{
   if(tool==='fill'){
     floodFill(pt.x,pt.y,color);
     pushHistory();
+    return;
+  }
+  if(tool==='emoji'){
+    stampEmojiTap(pt);
     return;
   }
   drawing=true;
