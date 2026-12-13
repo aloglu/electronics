@@ -94,6 +94,7 @@ html,body{
   box-shadow:var(--shadow-sm);
   transition:transform .06s,box-shadow .06s,background .08s;
   display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  white-space:nowrap;
   user-select:none;
 }
 .btn:active,.btn.pressed{transform:translate(2px,2px);box-shadow:0 0 0 var(--shadow-c);}
@@ -674,7 +675,7 @@ function toggleLive(){
   liveSync=!liveSync;
   const b=document.getElementById('btnLive');
   b.classList.toggle('active',liveSync);
-  b.textContent=liveSync?'● LIVE':'○ PAUSED';
+  b.textContent=liveSync?'● LIVE':'○ OFF';
   updateConnBadge();
 }
 
