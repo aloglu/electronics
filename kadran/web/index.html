@@ -64,6 +64,7 @@ input,textarea{
   max-width:460px;
   margin:0 auto;
   padding:12px 12px calc(28px + env(safe-area-inset-bottom));
+  overflow-x:clip;
 }
 
 /* Header faceplate */
@@ -202,12 +203,12 @@ input,textarea{
 }
 .emoji-tray.show{display:block;}
 .emoji-grid{
-  display:grid;grid-template-columns:repeat(8,1fr);gap:4px;
+  display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;
   margin-bottom:8px;
 }
 .emoji-btn{
   appearance:none;border:2px solid transparent;background:var(--card);
-  font-size:20px;line-height:1;padding:5px 0;cursor:pointer;
+  font-size:18px;line-height:1;padding:6px 0;cursor:pointer;
   display:flex;align-items:center;justify-content:center;
 }
 .emoji-btn.active{border-color:var(--blue);background:var(--yellow);}
@@ -235,7 +236,7 @@ input,textarea{
   background:var(--tray);border:2px solid var(--border);
   padding:7px 10px;margin-bottom:10px;
 }
-.slider-row input[type=range]{flex:1;accent-color:var(--red);}
+.slider-row input[type=range]{flex:1;accent-color:var(--red);touch-action:none;height:28px;margin:0;}
 .dot-preview{
   width:28px;height:28px;border-radius:50%;
   background:#111;border:1.5px solid var(--border);
@@ -276,17 +277,18 @@ input,textarea{
 }
 .face-name{font-size:11px;font-weight:900;letter-spacing:.08em;text-align:center;}
 
-/* Inputs */
+/* Inputs (16px prevents iOS Safari auto-zoom on focus) */
 .field{
   width:100%;padding:9px 10px;
   border:2px solid var(--border);background:var(--field-bg);color:var(--ink);
-  font-size:13px;font-weight:600;outline:none;
+  font-size:16px;font-weight:600;outline:none;border-radius:0;
 }
 .field:focus{border-color:var(--blue);}
 .switch-row{
-  display:flex;align-items:center;justify-content:space-between;
-  padding:8px 0;border-bottom:1.5px dashed var(--dash);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:9px 0;border-bottom:1.5px dashed var(--dash);
 }
+.switch-row > div:first-child{min-width:0;}
 .switch-row:last-child{border-bottom:none;padding-bottom:0;}
 .switch-label{font-size:12px;font-weight:800;letter-spacing:.04em;}
 .switch-sub{font-size:11px;color:var(--muted);}
@@ -304,7 +306,8 @@ input,textarea{
 }
 .tabbar .btn{padding:10px 6px;font-size:12px;}
 
-/* Modal for Photo / GIF / Video */
+/* Modal for Photo / GIF / Video / Sticker */
+body.modal-open{overflow:hidden;}
 .modal{
   position:fixed;inset:0;background:rgba(10,10,9,.78);
   display:none;align-items:center;justify-content:center;
@@ -312,7 +315,7 @@ input,textarea{
 }
 .modal.open{display:flex;}
 .modal-box{
-  width:100%;max-width:410px;max-height:92dvh;overflow-y:auto;
+  width:100%;max-width:410px;max-height:88vh;overflow-y:auto;
   background:var(--paper);border:3px solid var(--border);
   box-shadow:6px 6px 0 var(--shadow-c);padding:14px;
 }
@@ -330,6 +333,7 @@ input,textarea{
   border:2px solid var(--border);padding:8px 14px;
   font-size:12px;font-weight:800;letter-spacing:.06em;
   transition:transform .2s;z-index:60;white-space:nowrap;
+  pointer-events:none;
 }
 .toast.show{transform:translateX(-50%) translateY(0);}
 </style>
@@ -433,7 +437,7 @@ input,textarea{
     </div>
 
     <div class="row stretch">
-      <button class="btn" onclick="openMediaPicker()">PHOTO / GIF / VIDEO</button>
+      <button class="btn" onclick="openMediaPicker()">MEDIA / GIF</button>
       <button class="btn primary" id="btnSave" onclick="saveCanvasToWatch()">SAVE TO WATCH</button>
     </div>
     <input type="file" id="mediaInput" accept="image/*,video/*" style="display:none" onchange="handleMediaFile(this.files[0]);this.value='';">
@@ -547,7 +551,7 @@ input,textarea{
 </div>
 
 <!-- Sticker (Movable / Rotatable Emoji) Modal -->
-<div class="modal" id="stickerModal">
+<div class="modal" id="stickerModal" onclick="if(event.target===this)closeStickerModal()">
   <div class="modal-box">
     <div class="panel-hdr">
       <span class="panel-title">PLACE EMOJI STICKER</span>
@@ -574,7 +578,7 @@ input,textarea{
 </div>
 
 <!-- Media Crop & Clip Modal -->
-<div class="modal" id="mediaModal">
+<div class="modal" id="mediaModal" onclick="if(event.target===this)closeMediaModal()">
   <div class="modal-box">
     <div class="panel-hdr">
       <span class="panel-title" id="mediaTitle">IMPORT MEDIA</span>
@@ -761,9 +765,10 @@ function setColor(c,el){
   color=c;
   document.querySelectorAll('.swatch').forEach(x=>x.classList.remove('active'));
   if(el)el.classList.add('active');
-  if(tool==='eraser'){
+  if(tool==='eraser' || tool==='emoji'){
     tool='pen';
     document.querySelectorAll('#toolBar [data-tool]').forEach(x=>x.classList.toggle('active',x.dataset.tool==='pen'));
+    document.getElementById('emojiTray').classList.remove('show');
   }
   setSize(brushSize);
 }
@@ -958,9 +963,11 @@ function openStickerModal(){
   document.getElementById('stkAngle').value=0;
   renderStickerPreview();
   document.getElementById('stickerModal').classList.add('open');
+  document.body.classList.add('modal-open');
 }
 function closeStickerModal(){
   document.getElementById('stickerModal').classList.remove('open');
+  document.body.classList.remove('modal-open');
 }
 function centerSticker(){
   stkPos={x:120,y:120};
@@ -1109,6 +1116,7 @@ const cropCtx=cropCanvas.getContext('2d',{willReadFrequently:true});
 function openMediaPicker(){document.getElementById('mediaInput').click();}
 function closeMediaModal(){
   document.getElementById('mediaModal').classList.remove('open');
+  document.body.classList.remove('modal-open');
   if(mediaVid){URL.revokeObjectURL(mediaVid.src);mediaVid=null;}
 }
 
@@ -1152,6 +1160,7 @@ async function handleMediaFile(file){
     renderMediaPreview();
   }
   document.getElementById('mediaModal').classList.add('open');
+  document.body.classList.add('modal-open');
 }
 
 function drawFitted(targetCtx,src,tw,th){
@@ -1297,6 +1306,7 @@ function switchTab(id){
   document.getElementById('view-'+id).classList.add('show');
   document.querySelectorAll('.tabbar .btn').forEach(b=>b.classList.remove('active'));
   document.getElementById('tab-'+id).classList.add('active');
+  window.scrollTo(0,0);
 }
 
 // API helpers
