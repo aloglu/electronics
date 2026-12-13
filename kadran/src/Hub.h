@@ -18,6 +18,7 @@ struct Hub {
   bool active = false;
   bool connecting = false;
   bool serverStarted = false;
+  bool routesRegistered = false;
   bool isAP = false;
   bool showInfo = false;
   bool dirty = false;
@@ -159,7 +160,9 @@ struct Hub {
     isAP = true;
     WiFi.disconnect(true);
     WiFi.mode(WIFI_AP);
-    WiFi.softAP("KADRAN-HUB");
+    WiFi.setSleep(false);
+    WiFi.setTxPower(WIFI_POWER_11dBm);
+    WiFi.softAP("KADRAN-HUB", nullptr, 6);
     IPAddress ip = WiFi.softAPIP();
     dns.start(53, "*", ip);
     MDNS.begin("kadran");
@@ -184,7 +187,9 @@ struct Hub {
       connectStart = now;
       WiFi.persistent(false);
       WiFi.mode(WIFI_STA);
-      WiFi.setAutoReconnect(false);
+      WiFi.setSleep(false);
+      WiFi.setTxPower(WIFI_POWER_11dBm);
+      WiFi.setAutoReconnect(true);
       WiFi.begin(sync.net.name, sync.net.key);
       strcpy(badge, "CONNECTING");
       strncpy(line1, sync.net.name, sizeof(line1) - 1);
@@ -264,6 +269,7 @@ struct Hub {
     j += ",\"timerTotalMs\":";
     j += canvas.timerTotalMs;
     j += "}";
+    server.sendHeader("Connection", "close");
     server.send(200, "application/json", j);
   }
 
@@ -278,11 +284,17 @@ struct Hub {
   void startServer() {
     if (serverStarted) return;
     serverStarted = true;
+    if (routesRegistered) {
+      server.begin();
+      return;
+    }
+    routesRegistered = true;
 
     server.on("/", HTTP_GET, [this]() {
       lastActivity = millis();
       server.sendHeader("Content-Encoding", "gzip");
       server.sendHeader("Cache-Control", "no-cache");
+      server.sendHeader("Connection", "close");
       server.send_P(200, "text/html; charset=utf-8", reinterpret_cast<const char*>(webAppGz), webAppGzLen);
     });
 
@@ -318,7 +330,6 @@ struct Hub {
         int r = server.arg("rotation").toInt();
         if (r >= 0 && r <= 3) {
           st.rotation = uint8_t(r);
-          if (sync.available) sync.store.putUChar("rot", st.rotation);
           dirty = true;
         }
       }
@@ -326,7 +337,6 @@ struct Hub {
         int ov = server.arg("overlay").toInt();
         if (ov >= 0 && ov <= 2) {
           canvas.overlay = uint8_t(ov);
-          if (sync.available) sync.store.putUChar("overlay", canvas.overlay);
           dirty = true;
         }
       }

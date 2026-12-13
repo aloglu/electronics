@@ -197,8 +197,8 @@ inline void drawHubScreen(const char* badge, const char* line1, const char* line
   if (line1 && line1[0]) label(120, 92, line1, 1, 1, aqua);
   if (line2 && line2[0]) label(120, 114, line2, 1, 1, 0xFFFF);
   if (line3 && line3[0]) label(120, 136, line3, 1, 1, green);
-  label(120, 174, "TAP TO HIDE", 1, 1, amber);
-  label(120, 190, "HOLD TO STOP HUB", 1, 1, dim);
+  label(120, 174, "TAP FOR CLOCK", 1, 1, amber);
+  label(120, 190, "HOLD FOR SETUP", 1, 1, dim);
 }
 
 } // namespace deck

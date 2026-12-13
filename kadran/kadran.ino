@@ -12,7 +12,7 @@ deck::Button button;
 deck::State state;
 deck::Sync clockSync;
 deck::Hub hub;
-uint8_t saved, savedRot, appliedRot;
+uint8_t saved, savedRot, savedOverlay, appliedRot;
 uint32_t changedAt, lastFrame;
 time_t lastSecond=-1;
 bool redraw=true;
@@ -31,9 +31,10 @@ void setup(){
   hub.begin(clockSync);
   saved=state.pack();
   savedRot=state.rotation;
+  savedOverlay=deck::canvas.overlay;
   appliedRot=state.rotation;
   delay(500);
-  lcd.begin(24000000);
+  lcd.begin(16000000);
   lcd.setRotation(appliedRot);
 }
 
@@ -50,8 +51,8 @@ void loop(){
       else deck::canvas.stopTimer();
       redraw=true;
     }else if(hub.showInfo){
-      if(g==deck::Hold)hub.stop(state);
-      else hub.showInfo=false;
+      hub.showInfo=false;
+      if(g==deck::Hold){state.row=deck::Format;changedAt=now;}
       redraw=true;
     }else{
       bool wasOn=state.wifi;
@@ -69,13 +70,18 @@ void loop(){
 
   if(clockSync.read(state)){redraw=true;changedAt=now;}
   if(state.menu() && now-changedAt>20000 && !button.down){state.row=-1;redraw=true;}
-  if((saved!=state.pack() || savedRot!=state.rotation) && now-changedAt>=2000){
-    if(clockSync.save(state)){saved=state.pack();savedRot=state.rotation;}
+  hub.poll(state,now);
+  if(hub.dirty){redraw=true;hub.dirty=false;changedAt=now;}
+  if((saved!=state.pack() || savedRot!=state.rotation || savedOverlay!=deck::canvas.overlay) && now-changedAt>=2000){
+    if(clockSync.save(state)){
+      saved=state.pack();savedRot=state.rotation;
+      if(clockSync.available && savedOverlay!=deck::canvas.overlay){
+        clockSync.store.putUChar("overlay",deck::canvas.overlay);
+        savedOverlay=deck::canvas.overlay;
+      }
+    }
     changedAt=now;
   }
-
-  hub.poll(state,now);
-  if(hub.dirty){redraw=true;hub.dirty=false;}
   if(appliedRot!=state.rotation){
     appliedRot=state.rotation;
     lcd.setRotation(appliedRot);
@@ -132,6 +138,7 @@ void loop(){
       for(int y=0;y<deck::bandHeight;y+=16){
         lcd.drawRGBBitmap(0,deck::topY+y,deck::pixels+240*y,240,16);
         sampleButton();
+        if(hub.active && (y&16))hub.poll(state,millis());
       }
     }
     lastSecond=tv.tv_sec;
