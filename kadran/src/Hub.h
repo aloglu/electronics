@@ -39,6 +39,15 @@ struct Hub {
   size_t uploadBytes = 0;
   bool uploadOk = false;
 
+  // Binary-safe streaming state for /api/patch
+  uint8_t patchHdr[8] = {};
+  size_t patchHdrLen = 0;
+  uint16_t curPX = 0, curPY = 0, curPW = 0, curPH = 0;
+  size_t patchPixelByte = 0;
+  uint8_t patchLowByte = 0;
+  bool patchHasLow = false;
+  bool patchOk = false;
+
   const char* statusLabel() const {
     if (!active) return "OFF";
     if (connecting) return "WAIT";
@@ -407,53 +416,83 @@ struct Hub {
       sendJsonState(*boundState, *boundSync, now);
     });
 
-    // Live dirty-rect RGB565 patch for real-time touch drawing
-    server.on("/api/patch", HTTP_POST, [this]() {
-      lastActivity = millis();
-      const String& body = server.arg("plain");
-      if (body.length() < 8) {
-        server.send(400, "text/plain", "short");
-        return;
+    // Live dirty-rect RGB565 patch (binary-safe multipart upload) for real-time touch drawing
+    server.on("/api/patch", HTTP_POST,
+      [this]() {
+        lastActivity = millis();
+        server.sendHeader("Connection", "close");
+        if (!patchOk || patchHdrLen < 8 || patchPixelByte != size_t(curPW) * curPH * 2) {
+          server.send(400, "text/plain", "patch");
+          return;
+        }
+        canvas.hasArt = true;
+        bool switched = (boundState->face != customFaceIndex || boundState->menu() || showInfo);
+        boundState->face = customFaceIndex;
+        boundState->row = -1;
+        showInfo = false;
+        if (switched) {
+          dirty = true;
+          patchPending = false;
+        } else if (!patchPending) {
+          patchPending = true;
+          patchX = curPX; patchY = curPY; patchW = curPW; patchH = curPH;
+        } else {
+          uint16_t x1 = lo(int(patchX), int(curPX));
+          uint16_t y1 = lo(int(patchY), int(curPY));
+          uint16_t x2 = hi(int(patchX + patchW), int(curPX + curPW));
+          uint16_t y2 = hi(int(patchY + patchH), int(curPY + curPH));
+          patchX = x1; patchY = y1; patchW = x2 - x1; patchH = y2 - y1;
+        }
+        server.send(200, "text/plain", "ok");
+      },
+      [this]() {
+        HTTPUpload& up = server.upload();
+        if (up.status == UPLOAD_FILE_START) {
+          lastActivity = millis();
+          patchHdrLen = 0;
+          patchPixelByte = 0;
+          patchHasLow = false;
+          curPX = curPY = curPW = curPH = 0;
+          patchOk = ensureFrame();
+          if (patchOk && canvas.hasClip) closeClip();
+        } else if (up.status == UPLOAD_FILE_WRITE && patchOk) {
+          size_t idx = 0;
+          while (patchHdrLen < 8 && idx < up.currentSize) {
+            patchHdr[patchHdrLen++] = up.buf[idx++];
+            if (patchHdrLen == 8) {
+              curPX = patchHdr[0] | (uint16_t(patchHdr[1]) << 8);
+              curPY = patchHdr[2] | (uint16_t(patchHdr[3]) << 8);
+              curPW = patchHdr[4] | (uint16_t(patchHdr[5]) << 8);
+              curPH = patchHdr[6] | (uint16_t(patchHdr[7]) << 8);
+              if (curPW == 0 || curPH == 0 || curPX + curPW > 240 || curPY + curPH > 240) {
+                patchOk = false;
+                return;
+              }
+            }
+          }
+          if (patchHdrLen == 8 && idx < up.currentSize) {
+            size_t totalBytes = size_t(curPW) * curPH * 2;
+            while (idx < up.currentSize && patchPixelByte < totalBytes) {
+              uint8_t b = up.buf[idx++];
+              if (!patchHasLow) {
+                patchLowByte = b;
+                patchHasLow = true;
+              } else {
+                size_t pix = patchPixelByte >> 1;
+                uint16_t row = pix / curPW;
+                uint16_t col = pix % curPW;
+                canvas.frame[size_t(curPY + row) * 240 + (curPX + col)] =
+                    uint16_t(patchLowByte) | (uint16_t(b) << 8);
+                patchHasLow = false;
+              }
+              patchPixelByte++;
+            }
+          }
+        } else if (up.status == UPLOAD_FILE_ABORTED) {
+          patchOk = false;
+        }
       }
-      const uint8_t* p = reinterpret_cast<const uint8_t*>(body.c_str());
-      uint16_t x = p[0] | (uint16_t(p[1]) << 8);
-      uint16_t y = p[2] | (uint16_t(p[3]) << 8);
-      uint16_t w = p[4] | (uint16_t(p[5]) << 8);
-      uint16_t h = p[6] | (uint16_t(p[7]) << 8);
-      size_t expected = 8 + size_t(w) * h * 2;
-      if (w == 0 || h == 0 || x + w > 240 || y + h > 240 || body.length() != expected) {
-        server.send(400, "text/plain", "bounds");
-        return;
-      }
-      if (!ensureFrame()) {
-        server.send(500, "text/plain", "oom");
-        return;
-      }
-      if (canvas.hasClip) closeClip();
-      const uint16_t* src = reinterpret_cast<const uint16_t*>(p + 8);
-      for (uint16_t row = 0; row < h; ++row) {
-        memcpy(canvas.frame + size_t(y + row) * 240 + x, src + size_t(row) * w, w * sizeof(uint16_t));
-      }
-      canvas.hasArt = true;
-      bool switched = (boundState->face != customFaceIndex || boundState->menu() || showInfo);
-      boundState->face = customFaceIndex;
-      boundState->row = -1;
-      showInfo = false;
-      if (switched) {
-        dirty = true;
-        patchPending = false;
-      } else if (!patchPending) {
-        patchPending = true;
-        patchX = x; patchY = y; patchW = w; patchH = h;
-      } else {
-        uint16_t x1 = lo(int(patchX), int(x));
-        uint16_t y1 = lo(int(patchY), int(y));
-        uint16_t x2 = hi(int(patchX + patchW), int(x + w));
-        uint16_t y2 = hi(int(patchY + patchH), int(y + h));
-        patchX = x1; patchY = y1; patchW = x2 - x1; patchH = y2 - y1;
-      }
-      server.send(200, "text/plain", "ok");
-    });
+    );
 
     // Download current 240x240 RGB565 canvas so phone editor reloads existing art
     server.on("/api/canvas", HTTP_GET, [this]() {
