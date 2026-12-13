@@ -25,6 +25,7 @@ struct Sync {
     String zone="UTC0";
     if(available){
       st.restore(store.getUChar("settings",32),count);
+      st.rotation=store.getUChar("rot",0)&3;
       if(store.getBytesLength("net")==sizeof net)store.getBytes("net",&net,sizeof net);
       zone=store.getString("zone","UTC0");
     }
@@ -64,7 +65,10 @@ struct Sync {
     }
   }
   bool save(const State& st){
-    return available && store.putUChar("settings",st.pack())==1;
+    if(!available)return false;
+    bool ok=store.putUChar("settings",st.pack())==1;
+    ok=store.putUChar("rot",st.rotation&3)==1 && ok;
+    return ok;
   }
   // Accept one newline-terminated USB request. Never echo the password.
   bool command(char* msg,State& st){

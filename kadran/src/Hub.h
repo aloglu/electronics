@@ -1,0 +1,608 @@
+#pragma once
+#include "Faces.h"
+#include "Sync.h"
+#include "WebApp.h"
+#include <WiFi.h>
+#include <WebServer.h>
+#include <ESPmDNS.h>
+#include <DNSServer.h>
+#include <LittleFS.h>
+#include <stdlib.h>
+
+namespace deck {
+
+struct Hub {
+  WebServer server{80};
+  DNSServer dns;
+  bool fsReady = false;
+  bool active = false;
+  bool connecting = false;
+  bool serverStarted = false;
+  bool isAP = false;
+  bool showInfo = false;
+  bool dirty = false;
+  bool patchPending = false;
+  uint16_t patchX = 0, patchY = 0, patchW = 0, patchH = 0;
+
+  uint32_t connectStart = 0;
+  uint32_t lastActivity = 0;
+  static constexpr uint32_t idleTimeoutMs = 10UL * 60UL * 1000UL; // 10 min battery-friendly timeout
+
+  char badge[16] = "OFF";
+  char line1[32] = "";
+  char line2[32] = "";
+  char line3[32] = "";
+
+  File clipFile;
+  File uploadFile;
+  size_t uploadBytes = 0;
+  bool uploadOk = false;
+
+  const char* statusLabel() const {
+    if (!active) return "OFF";
+    if (connecting) return "WAIT";
+    return isAP ? "AP" : "LAN";
+  }
+
+  static uint16_t* allocPixels(size_t count) {
+    size_t bytes = count * sizeof(uint16_t);
+#if defined(BOARD_HAS_PSRAM)
+    uint16_t* p = static_cast<uint16_t*>(ps_malloc(bytes));
+    if (p) return p;
+#endif
+    return static_cast<uint16_t*>(malloc(bytes));
+  }
+
+  bool ensureFrame() {
+    if (canvas.frame) return true;
+    canvas.frame = allocPixels(240 * 240);
+    if (canvas.frame) memset(canvas.frame, 0, 240 * 240 * sizeof(uint16_t));
+    return canvas.frame != nullptr;
+  }
+
+  void closeClip() {
+    if (clipFile) clipFile.close();
+    canvas.hasClip = false;
+    canvas.clipFrames = 0;
+    canvas.clipCur = 0;
+  }
+
+  bool loadClip() {
+    closeClip();
+    if (!fsReady || !LittleFS.exists("/clip.kdn")) return false;
+    File f = LittleFS.open("/clip.kdn", "r");
+    if (!f) return false;
+    ClipHeader hdr;
+    if (f.read(reinterpret_cast<uint8_t*>(&hdr), sizeof(hdr)) != sizeof(hdr)) {
+      f.close();
+      return false;
+    }
+    if (memcmp(hdr.magic, "KDN1", 4) != 0 ||
+        !((hdr.width == 120 && hdr.height == 120) || (hdr.width == 240 && hdr.height == 240)) ||
+        hdr.frames == 0 || hdr.fps == 0 || hdr.fps > 30) {
+      f.close();
+      return false;
+    }
+    size_t frameBytes = size_t(hdr.width) * hdr.height * 2;
+    if (f.size() < sizeof(hdr) + frameBytes) {
+      f.close();
+      return false;
+    }
+    if (!canvas.clipBuf || canvas.clipW != hdr.width || canvas.clipH != hdr.height) {
+      free(canvas.clipBuf);
+      canvas.clipBuf = allocPixels(size_t(hdr.width) * hdr.height);
+    }
+    if (!canvas.clipBuf) {
+      f.close();
+      return false;
+    }
+    if (f.read(reinterpret_cast<uint8_t*>(canvas.clipBuf), frameBytes) != frameBytes) {
+      f.close();
+      return false;
+    }
+    clipFile = f;
+    canvas.clipW = hdr.width;
+    canvas.clipH = hdr.height;
+    canvas.clipFrames = hdr.frames;
+    canvas.clipFps = hdr.fps;
+    canvas.clipCur = 0;
+    canvas.clipLastMs = millis();
+    canvas.hasClip = true;
+    return true;
+  }
+
+  bool loadCanvas() {
+    if (!fsReady || !LittleFS.exists("/canvas.bin")) return false;
+    File f = LittleFS.open("/canvas.bin", "r");
+    if (!f || f.size() != 240 * 240 * 2) {
+      if (f) f.close();
+      return false;
+    }
+    if (!ensureFrame()) {
+      f.close();
+      return false;
+    }
+    bool ok = f.read(reinterpret_cast<uint8_t*>(canvas.frame), 240 * 240 * 2) == 240 * 240 * 2;
+    f.close();
+    canvas.hasArt = ok;
+    return ok;
+  }
+
+  void begin(Sync& sync) {
+    fsReady = LittleFS.begin(true);
+    if (sync.available) {
+      uint8_t ov = sync.store.getUChar("overlay", 1);
+      canvas.overlay = ov <= 2 ? ov : 1;
+    }
+    if (!loadClip()) {
+      loadCanvas();
+    }
+  }
+
+  bool stepClip(uint32_t now, bool animate) {
+    if (!canvas.hasClip || !clipFile || canvas.clipFrames <= 1 || !animate) return false;
+    uint32_t period = 1000UL / canvas.clipFps;
+    if (now - canvas.clipLastMs < period) return false;
+    canvas.clipLastMs = now;
+    canvas.clipCur = (canvas.clipCur + 1) % canvas.clipFrames;
+    size_t frameBytes = size_t(canvas.clipW) * canvas.clipH * 2;
+    size_t offset = sizeof(ClipHeader) + size_t(canvas.clipCur) * frameBytes;
+    if (!clipFile.seek(offset)) {
+      canvas.clipCur = 0;
+      clipFile.seek(sizeof(ClipHeader));
+    }
+    return clipFile.read(reinterpret_cast<uint8_t*>(canvas.clipBuf), frameBytes) == frameBytes;
+  }
+
+  void startAP(uint32_t now) {
+    connecting = false;
+    isAP = true;
+    WiFi.disconnect(true);
+    WiFi.mode(WIFI_AP);
+    WiFi.softAP("KADRAN-HUB");
+    IPAddress ip = WiFi.softAPIP();
+    dns.start(53, "*", ip);
+    MDNS.begin("kadran");
+    strcpy(badge, "AP MODE");
+    strcpy(line1, "WIFI: KADRAN-HUB");
+    snprintf(line2, sizeof line2, "HTTP://%s", ip.toString().c_str());
+    strcpy(line3, "NO PASSWORD");
+    lastActivity = now;
+    dirty = true;
+    startServer();
+  }
+
+  void start(Sync& sync, uint32_t now) {
+    sync.stop();
+    active = true;
+    showInfo = true;
+    lastActivity = now;
+    dirty = true;
+    if (sync.configured()) {
+      connecting = true;
+      isAP = false;
+      connectStart = now;
+      WiFi.persistent(false);
+      WiFi.mode(WIFI_STA);
+      WiFi.setAutoReconnect(false);
+      WiFi.begin(sync.net.name, sync.net.key);
+      strcpy(badge, "CONNECTING");
+      strncpy(line1, sync.net.name, sizeof(line1) - 1);
+      line1[sizeof(line1) - 1] = 0;
+      strcpy(line2, "JOINING WI-FI...");
+      strcpy(line3, "AP FALLBACK IN 7S");
+    } else {
+      startAP(now);
+    }
+  }
+
+  void stop(State& st) {
+    if (serverStarted) {
+      server.stop();
+      serverStarted = false;
+    }
+    if (isAP) {
+      dns.stop();
+      WiFi.softAPdisconnect(true);
+    }
+    MDNS.end();
+    WiFi.disconnect(true);
+    WiFi.mode(WIFI_OFF);
+    active = false;
+    connecting = false;
+    isAP = false;
+    showInfo = false;
+    st.hub = false;
+    strcpy(badge, "OFF");
+    dirty = true;
+  }
+
+  void sendJsonState(const State& st, const Sync& sync, uint32_t now) {
+    String j;
+    j.reserve(768);
+    j += "{\"face\":";
+    j += st.face;
+    j += ",\"customFace\":";
+    j += customFaceIndex;
+    j += ",\"faces\":[";
+    for (int i = 0; i < faceCount; ++i) {
+      if (i) j += ',';
+      j += '"';
+      j += faces[i].name;
+      j += '"';
+    }
+    j += "],\"twelve\":";
+    j += st.twelve ? "true" : "false";
+    j += ",\"motion\":";
+    j += st.motion ? "true" : "false";
+    j += ",\"rotation\":";
+    j += (st.rotation & 3);
+    j += ",\"overlay\":";
+    j += canvas.overlay;
+    j += ",\"wifiConfigured\":";
+    j += sync.configured() ? "true" : "false";
+    j += ",\"wifiAuto\":";
+    j += st.wifi ? "true" : "false";
+    j += ",\"hubMode\":\"";
+    j += isAP ? "AP" : "LAN";
+    j += "\",\"ip\":\"";
+    j += (isAP ? WiFi.softAPIP() : WiFi.localIP()).toString();
+    j += "\",\"source\":\"";
+    j += sync.source;
+    j += "\",\"hasArt\":";
+    j += canvas.hasArt ? "true" : "false";
+    j += ",\"hasClip\":";
+    j += canvas.hasClip ? "true" : "false";
+    j += ",\"clipFrames\":";
+    j += canvas.clipFrames;
+    j += ",\"clipFps\":";
+    j += canvas.clipFps;
+    j += ",\"timerActive\":";
+    j += canvas.timerActive ? "true" : "false";
+    j += ",\"timerRemainingMs\":";
+    j += canvas.timerRemainingMs(now);
+    j += ",\"timerTotalMs\":";
+    j += canvas.timerTotalMs;
+    j += "}";
+    server.send(200, "application/json", j);
+  }
+
+  State* boundState = nullptr;
+  Sync* boundSync = nullptr;
+
+  void bind(State& st, Sync& sync) {
+    boundState = &st;
+    boundSync = &sync;
+  }
+
+  void startServer() {
+    if (serverStarted) return;
+    serverStarted = true;
+
+    server.on("/", HTTP_GET, [this]() {
+      lastActivity = millis();
+      server.sendHeader("Content-Encoding", "gzip");
+      server.sendHeader("Cache-Control", "no-cache");
+      server.send_P(200, "text/html; charset=utf-8", reinterpret_cast<const char*>(webAppGz), webAppGzLen);
+    });
+
+    server.on("/api/state", HTTP_GET, [this]() {
+      lastActivity = millis();
+      sendJsonState(*boundState, *boundSync, millis());
+    });
+
+    server.on("/api/state", HTTP_POST, [this]() {
+      uint32_t now = millis();
+      lastActivity = now;
+      State& st = *boundState;
+      Sync& sync = *boundSync;
+
+      if (server.hasArg("face")) {
+        int f = server.arg("face").toInt();
+        if (f >= 0 && f < faceCount) {
+          st.face = f;
+          st.row = -1;
+          showInfo = false;
+          dirty = true;
+        }
+      }
+      if (server.hasArg("twelve")) {
+        st.twelve = server.arg("twelve") == "1" || server.arg("twelve") == "true";
+        dirty = true;
+      }
+      if (server.hasArg("motion")) {
+        st.motion = server.arg("motion") == "1" || server.arg("motion") == "true";
+        dirty = true;
+      }
+      if (server.hasArg("rotation")) {
+        int r = server.arg("rotation").toInt();
+        if (r >= 0 && r <= 3) {
+          st.rotation = uint8_t(r);
+          if (sync.available) sync.store.putUChar("rot", st.rotation);
+          dirty = true;
+        }
+      }
+      if (server.hasArg("overlay")) {
+        int ov = server.arg("overlay").toInt();
+        if (ov >= 0 && ov <= 2) {
+          canvas.overlay = uint8_t(ov);
+          if (sync.available) sync.store.putUChar("overlay", canvas.overlay);
+          dirty = true;
+        }
+      }
+      if (server.hasArg("zone")) {
+        String z = server.arg("zone");
+        if (z.length() > 0 && z.length() < 100 && sync.available) {
+          sync.store.putString("zone", z);
+          setenv("TZ", z.c_str(), 1);
+          tzset();
+          dirty = true;
+        }
+      }
+      if (server.hasArg("time")) {
+        String ts = server.arg("time");
+        if (setLocal(ts.c_str())) {
+          sync.source = "PHONE TIME";
+          dirty = true;
+        }
+      }
+      if (server.hasArg("ssid") && server.hasArg("pass")) {
+        String s = server.arg("ssid");
+        String p = server.arg("pass");
+        if (s.length() >= 1 && s.length() <= 32 && p.length() >= 8 && p.length() <= 63 && sync.available) {
+          Network next;
+          strcpy(next.name, s.c_str());
+          strcpy(next.key, p.c_str());
+          if (sync.store.putBytes("net", &next, sizeof next) == sizeof next) {
+            sync.net = next;
+            st.wifi = true;
+            sync.save(st);
+          }
+        }
+      }
+      if (server.hasArg("forget") && server.arg("forget") == "1" && sync.available) {
+        st.wifi = false;
+        if (sync.store.isKey("net")) sync.store.remove("net");
+        sync.net = Network{};
+        sync.save(st);
+      }
+      if (server.hasArg("sleep") && server.arg("sleep") == "1") {
+        server.send(200, "application/json", "{\"ok\":true,\"sleeping\":true}");
+        delay(80);
+        stop(st);
+        return;
+      }
+      sendJsonState(st, sync, now);
+    });
+
+    server.on("/api/ping", HTTP_POST, [this]() {
+      uint32_t now = millis();
+      lastActivity = now;
+      String txt = server.arg("text");
+      uint32_t sec = server.hasArg("sec") ? uint32_t(server.arg("sec").toInt()) : 20;
+      if (sec < 3) sec = 3;
+      if (sec > 120) sec = 120;
+      canvas.setPing(txt.c_str(), now, sec * 1000UL);
+      showInfo = false;
+      dirty = true;
+      server.send(200, "application/json", "{\"ok\":true}");
+    });
+
+    server.on("/api/timer", HTTP_POST, [this]() {
+      uint32_t now = millis();
+      lastActivity = now;
+      uint32_t sec = server.hasArg("sec") ? uint32_t(server.arg("sec").toInt()) : 0;
+      if (sec > 7200) sec = 7200;
+      canvas.startTimer(sec, now);
+      showInfo = false;
+      dirty = true;
+      sendJsonState(*boundState, *boundSync, now);
+    });
+
+    // Live dirty-rect RGB565 patch for real-time touch drawing
+    server.on("/api/patch", HTTP_POST, [this]() {
+      lastActivity = millis();
+      const String& body = server.arg("plain");
+      if (body.length() < 8) {
+        server.send(400, "text/plain", "short");
+        return;
+      }
+      const uint8_t* p = reinterpret_cast<const uint8_t*>(body.c_str());
+      uint16_t x = p[0] | (uint16_t(p[1]) << 8);
+      uint16_t y = p[2] | (uint16_t(p[3]) << 8);
+      uint16_t w = p[4] | (uint16_t(p[5]) << 8);
+      uint16_t h = p[6] | (uint16_t(p[7]) << 8);
+      size_t expected = 8 + size_t(w) * h * 2;
+      if (w == 0 || h == 0 || x + w > 240 || y + h > 240 || body.length() != expected) {
+        server.send(400, "text/plain", "bounds");
+        return;
+      }
+      if (!ensureFrame()) {
+        server.send(500, "text/plain", "oom");
+        return;
+      }
+      if (canvas.hasClip) closeClip();
+      const uint16_t* src = reinterpret_cast<const uint16_t*>(p + 8);
+      for (uint16_t row = 0; row < h; ++row) {
+        memcpy(canvas.frame + size_t(y + row) * 240 + x, src + size_t(row) * w, w * sizeof(uint16_t));
+      }
+      canvas.hasArt = true;
+      bool switched = (boundState->face != customFaceIndex || boundState->menu() || showInfo);
+      boundState->face = customFaceIndex;
+      boundState->row = -1;
+      showInfo = false;
+      if (switched) {
+        dirty = true;
+        patchPending = false;
+      } else if (!patchPending) {
+        patchPending = true;
+        patchX = x; patchY = y; patchW = w; patchH = h;
+      } else {
+        uint16_t x1 = lo(int(patchX), int(x));
+        uint16_t y1 = lo(int(patchY), int(y));
+        uint16_t x2 = hi(int(patchX + patchW), int(x + w));
+        uint16_t y2 = hi(int(patchY + patchH), int(y + h));
+        patchX = x1; patchY = y1; patchW = x2 - x1; patchH = y2 - y1;
+      }
+      server.send(200, "text/plain", "ok");
+    });
+
+    // Download current 240x240 RGB565 canvas so phone editor reloads existing art
+    server.on("/api/canvas", HTTP_GET, [this]() {
+      lastActivity = millis();
+      if (!canvas.hasArt || !canvas.frame) {
+        server.send(204, "text/plain", "");
+        return;
+      }
+      server.setContentLength(240 * 240 * 2);
+      server.send(200, "application/octet-stream", "");
+      WiFiClient client = server.client();
+      const uint8_t* ptr = reinterpret_cast<const uint8_t*>(canvas.frame);
+      size_t left = 240 * 240 * 2;
+      while (left > 0 && client.connected()) {
+        size_t chunk = left > 4096 ? 4096 : left;
+        size_t wrote = client.write(ptr, chunk);
+        if (wrote == 0) break;
+        ptr += wrote;
+        left -= wrote;
+      }
+    });
+
+    // Save full 240x240 RGB565 canvas (multipart upload) to RAM + LittleFS
+    server.on("/api/canvas", HTTP_POST,
+      [this]() {
+        lastActivity = millis();
+        if (!uploadOk) {
+          server.send(400, "application/json", "{\"ok\":false}");
+          return;
+        }
+        if (fsReady && LittleFS.exists("/clip.kdn")) LittleFS.remove("/clip.kdn");
+        closeClip();
+        canvas.hasArt = true;
+        boundState->face = customFaceIndex;
+        boundState->row = -1;
+        showInfo = false;
+        dirty = true;
+        server.send(200, "application/json", "{\"ok\":true}");
+      },
+      [this]() {
+        HTTPUpload& up = server.upload();
+        if (up.status == UPLOAD_FILE_START) {
+          lastActivity = millis();
+          uploadBytes = 0;
+          uploadOk = ensureFrame();
+          if (uploadOk && fsReady) {
+            uploadFile = LittleFS.open("/canvas.bin", "w");
+          }
+        } else if (up.status == UPLOAD_FILE_WRITE) {
+          if (uploadOk && uploadBytes + up.currentSize <= 240 * 240 * 2) {
+            memcpy(reinterpret_cast<uint8_t*>(canvas.frame) + uploadBytes, up.buf, up.currentSize);
+            if (uploadFile) uploadFile.write(up.buf, up.currentSize);
+            uploadBytes += up.currentSize;
+          } else {
+            uploadOk = false;
+          }
+        } else if (up.status == UPLOAD_FILE_END) {
+          if (uploadFile) uploadFile.close();
+          if (uploadBytes != 240 * 240 * 2) uploadOk = false;
+        } else if (up.status == UPLOAD_FILE_ABORTED) {
+          if (uploadFile) uploadFile.close();
+          uploadOk = false;
+        }
+      }
+    );
+
+    // Upload animated GIF/video clip bundle ("KDN1") directly to LittleFS
+    server.on("/api/clip", HTTP_POST,
+      [this]() {
+        lastActivity = millis();
+        if (!uploadOk || !loadClip()) {
+          server.send(400, "application/json", "{\"ok\":false}");
+          return;
+        }
+        boundState->face = customFaceIndex;
+        boundState->row = -1;
+        showInfo = false;
+        dirty = true;
+        sendJsonState(*boundState, *boundSync, millis());
+      },
+      [this]() {
+        HTTPUpload& up = server.upload();
+        if (up.status == UPLOAD_FILE_START) {
+          lastActivity = millis();
+          uploadBytes = 0;
+          closeClip();
+          uploadOk = fsReady;
+          if (uploadOk) {
+            uploadFile = LittleFS.open("/clip.kdn", "w");
+            if (!uploadFile) uploadOk = false;
+          }
+        } else if (up.status == UPLOAD_FILE_WRITE) {
+          if (uploadOk && uploadFile) {
+            if (uploadFile.write(up.buf, up.currentSize) != up.currentSize) uploadOk = false;
+            else uploadBytes += up.currentSize;
+          }
+        } else if (up.status == UPLOAD_FILE_END) {
+          if (uploadFile) uploadFile.close();
+          if (uploadBytes < sizeof(ClipHeader)) uploadOk = false;
+        } else if (up.status == UPLOAD_FILE_ABORTED) {
+          if (uploadFile) uploadFile.close();
+          uploadOk = false;
+        }
+      }
+    );
+
+    server.on("/api/canvas", HTTP_DELETE, [this]() {
+      lastActivity = millis();
+      closeClip();
+      canvas.hasArt = false;
+      if (canvas.frame) memset(canvas.frame, 0, 240 * 240 * 2);
+      if (fsReady) {
+        if (LittleFS.exists("/canvas.bin")) LittleFS.remove("/canvas.bin");
+        if (LittleFS.exists("/clip.kdn")) LittleFS.remove("/clip.kdn");
+      }
+      dirty = true;
+      server.send(200, "application/json", "{\"ok\":true}");
+    });
+
+    // Captive portal & fallback handler
+    server.onNotFound([this]() {
+      if (isAP) {
+        server.sendHeader("Location", "http://192.168.4.1/", true);
+        server.send(302, "text/plain", "");
+      } else {
+        server.send(404, "text/plain", "Not found");
+      }
+    });
+
+    server.begin();
+  }
+
+  void poll(State& st, uint32_t now) {
+    if (!active) return;
+    if (connecting) {
+      if (WiFi.status() == WL_CONNECTED) {
+        connecting = false;
+        isAP = false;
+        MDNS.begin("kadran");
+        strcpy(badge, "HOME WI-FI");
+        strcpy(line1, "HTTP://KADRAN.LOCAL");
+        snprintf(line2, sizeof line2, "HTTP://%s", WiFi.localIP().toString().c_str());
+        strcpy(line3, "OPEN ON PHONE");
+        lastActivity = now;
+        dirty = true;
+        startServer();
+      } else if (now - connectStart >= 7000) {
+        startAP(now);
+      }
+      return;
+    }
+    if (isAP) dns.processNextRequest();
+    if (serverStarted) server.handleClient();
+    if (now - lastActivity >= idleTimeoutMs) {
+      stop(st);
+    }
+  }
+};
+
+} // namespace deck

@@ -21,7 +21,7 @@ int main(){
   retry.after(100,true);
   assert(!retry.ready(21600099) && retry.ready(21600100));
   State st;
-  assert(faceCount==10);
+  assert(faceCount==11);
   Button b;
   assert(b.poll(true,4)==None && b.poll(false,20)==None);
   assert(b.poll(true,40)==None && b.poll(true,72)==None);
@@ -32,13 +32,30 @@ int main(){
     assert(g==(i==800?DoubleTap:None));
   }
   for(unsigned i=0;i<1900;i++)assert(b.poll(i<1200,0xffffff00U+i)==(i==900?Hold:None));
-  st.handle(DoubleTap,10,false);assert(st.face==9);
-  st.handle(Tap,10,false);assert(st.face==0);
-  st.handle(Hold,10,false);st.handle(Hold,10,false);assert(st.twelve);
-  st.handle(Tap,10,false);st.handle(Hold,10,false);assert(!st.motion);
-  st.handle(Tap,10,false);st.handle(Hold,10,false);assert(!st.wifi);
-  st.handle(Hold,10,true);assert(st.wifi);
-  st.handle(Tap,10,true);st.handle(Hold,10,true);assert(!st.menu());
+  st.handle(DoubleTap,faceCount,false);assert(st.face==faceCount-1);
+  st.handle(Tap,faceCount,false);assert(st.face==0);
+  st.handle(Hold,faceCount,false);st.handle(Hold,faceCount,false);assert(st.twelve);
+  st.handle(Tap,faceCount,false);st.handle(Hold,faceCount,false);assert(!st.motion);
+  st.handle(Tap,faceCount,false);assert(st.row==Rotate);
+  st.handle(Hold,faceCount,false);assert(st.rotation==1);
+  st.handle(Hold,faceCount,false);assert(st.rotation==2);
+  st.handle(Hold,faceCount,false);assert(st.rotation==3);
+  st.handle(Hold,faceCount,false);assert(st.rotation==0);
+  st.handle(Tap,faceCount,false);st.handle(Hold,faceCount,false);assert(!st.wifi);
+  st.handle(Hold,faceCount,true);assert(st.wifi);
+  st.handle(Tap,faceCount,true);assert(st.row==Portal);
+  st.handle(Hold,faceCount,true);assert(st.hub && !st.menu());
+  st.handle(Hold,faceCount,true);st.handle(DoubleTap,faceCount,true);assert(st.row==Exit);
+  st.handle(Hold,faceCount,true);assert(!st.menu());
+  canvas.setPing("coffee break",1000,5000);
+  assert(canvas.pingActive(1000) && canvas.pingActive(5999) && !canvas.pingActive(6000));
+  canvas.clearPing();
+  assert(!canvas.pingActive(1000));
+  canvas.startTimer(60,1000);
+  assert(canvas.timerActive && canvas.timerRemainingMs(1000)==60000 && canvas.timerRemainingMs(61000)==0);
+  canvas.stopTimer();
+  assert(!canvas.timerActive);
+  for(int j=0;j<3;j++){topY=j*bandHeight;drawHubScreen("AP MODE","WIFI: KADRAN-HUB","HTTP://192.168.4.1","NO PASSWORD");}
   for(int i=0;i<faceCount;i++){
     st.face=i;
     State next;next.restore(st.pack(),faceCount);

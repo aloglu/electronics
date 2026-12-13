@@ -74,9 +74,19 @@ Set the time again or wait for Wi-Fi to set it.
 
 - Tap once to go forward. Tap twice quickly to go back.
 - Hold for one second to open SETUP. Release the button.
-- Tap to move. Hold to change the time format, motion, or Wi-Fi setting.
+- Tap to move. Hold to change the time format, motion, Wi-Fi, or Hub setting.
 - Hold on EXIT to return to the clock. Wait at least two seconds before you unplug it.
   The clock saves the face and settings during this time.
+
+## Phone Hub & Touch Canvas
+
+Hold on **HUB** inside **SETUP** to start the phone web app. The radio stays off during normal use and sleeps automatically after 10 minutes of inactivity to save battery.
+
+- **At home:** If Wi-Fi is configured, kadran joins your network and shows `http://kadran.local` (and its IP) on the screen.
+- **Portable / away from home:** If no Wi-Fi is saved or reachable after 7 seconds, kadran opens a direct `KADRAN-HUB` hotspot (`http://192.168.4.1`) with no password.
+- **Studio:** Draw live on the 240×240 circular canvas (pen, marker, neon, spray, pixel, fill, eraser, 4×/8× symmetry), import photos, animated GIFs, or short videos, toggle the optional digital clock overlay, and save directly to the watch's flash (`CUSTOM` face).
+- **Faces & Desk:** Switch watch faces, sync your phone's time and timezone, send short ping notes, or start a radial bezel timer.
+- **Editing the web UI:** Edit `web/index.html` (which also works standalone in any browser in Demo Mode) and run `python3 tools/pack_web.py` before compiling.
 
 ## Optional Wi-Fi time
 

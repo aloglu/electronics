@@ -25,10 +25,11 @@ struct Button {
     return None;
   }
 };
-enum Row {Format, Motion, Radio, Exit, Rows};
+enum Row {Format, Motion, Rotate, Radio, Portal, Exit, Rows};
 struct State {
   int face=0;
-  bool twelve=false,motion=true,wifi=false;
+  bool twelve=false,motion=true,wifi=false,hub=false;
+  uint8_t rotation=0; // 0=0°, 1=90°, 2=180°, 3=270°
   int row=-1;
   bool menu()const{return row>=0;}
   uint8_t pack()const{return face|(twelve?16:0)|(motion?32:0)|(wifi?64:0);}
@@ -45,7 +46,9 @@ struct State {
     }else if(!menu())row=Format;
     else if(row==Format)twelve=!twelve;
     else if(row==Motion)motion=!motion;
+    else if(row==Rotate)rotation=(rotation+1)&3;
     else if(row==Radio){if(configured)wifi=!wifi;}
+    else if(row==Portal){hub=!hub;row=-1;}
     else row=-1;
   }
 };
