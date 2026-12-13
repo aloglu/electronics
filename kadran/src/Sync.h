@@ -27,6 +27,9 @@ struct Sync {
       st.restore(store.getUChar("settings",32),count);
       uint8_t savedFace=store.getUChar("face",uint8_t(st.face));
       if(savedFace<count)st.face=savedFace;
+      int8_t bf=store.getChar("boot",-1);
+      st.bootFace=(bf>=0 && bf<count)?bf:-1;
+      if(st.bootFace>=0)st.face=st.bootFace;
       st.rotation=store.getUChar("rot",0)&3;
       st.hiddenMask=store.getUInt("hide",0);
       if(store.getBytesLength("fth")==sizeof st.faceTheme)store.getBytes("fth",st.faceTheme,sizeof st.faceTheme);
@@ -83,6 +86,7 @@ struct Sync {
     store.putBytes("fth",st.faceTheme,sizeof st.faceTheme);
     store.putBytes("fop",st.faceOpt,sizeof st.faceOpt);
     store.putUInt("hide",st.hiddenMask);
+    store.putChar("boot",st.bootFace);
     store.putString("mcode",st.metroCode);
   }
   // Accept one newline-terminated USB request. Never echo the password.

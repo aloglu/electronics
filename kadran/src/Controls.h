@@ -31,6 +31,7 @@ struct State {
   int face=0;
   bool twelve=false,motion=true,wifi=false,hub=false;
   uint8_t rotation=0; // 0=0°, 1=90°, 2=180°, 3=270°
+  int8_t bootFace=-1; // -1 = last used, 0..count-1 = fixed boot face
   uint8_t faceTheme[maxFaces]={};
   uint8_t faceOpt[maxFaces]={};
   uint32_t hiddenMask=0;

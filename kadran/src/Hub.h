@@ -288,6 +288,8 @@ struct Hub {
     }
     j += "],\"hiddenMask\":";
     j += st.hiddenMask;
+    j += ",\"bootFace\":";
+    j += int(st.bootFace);
     j += ",\"metroCode\":\"";
     j += st.metroCode;
     j += "\"}";
@@ -381,6 +383,13 @@ struct Hub {
             else st.hiddenMask &= ~(1UL << fi);
             facePrefsDirty = true;
           }
+        }
+      }
+      if (server.hasArg("bootFace")) {
+        int bf = server.arg("bootFace").toInt();
+        if (bf >= -1 && bf < faceCount) {
+          st.bootFace = int8_t(bf);
+          facePrefsDirty = true;
         }
       }
       if (server.hasArg("mcode")) {

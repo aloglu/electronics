@@ -130,8 +130,7 @@ void loop(){
                    state.faceTheme[state.face],state.faceOpt[state.face],state.metroCode);
     for(int band=0;band<3;band++){
       if(!full && !state.menu() && !hub.showInfo && !deck::canvas.timerActive && !deck::canvas.pingActive(now)){
-        if(state.face==0 && (band==1 || (band==2 && !second)))continue;
-        if(state.face==1 && band!=2)continue;
+        if(state.face==0 && band!=2)continue;
         if(state.face==deck::customFaceIndex && !deck::canvas.hasClip && deck::canvas.overlay==0)continue;
       }
       if(hub.showInfo){

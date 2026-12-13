@@ -1,14 +1,10 @@
 #pragma once
 #include "Controls.h"
-#include "faces/NightShift.h"
 #include "faces/Terminal.h"
-#include "faces/Nostromo.h"
-#include "faces/Synthwave.h"
 #include "faces/Flip.h"
 #include "faces/Radar.h"
 #include "faces/Metro.h"
 #include "faces/Orbital.h"
-#include "faces/Nixie.h"
 #include "faces/Rain.h"
 #include "faces/SwissRail.h"
 #include "faces/WordClock.h"
@@ -23,15 +19,11 @@ struct Face {
   int background, interval;
 };
 const Face faces[]={
-  {"NIGHT SHIFT",drawNightShift,night,200},
   {"TERMINAL",drawTerminal,crt,250},
-  {"NOSTROMO",drawNostromo,0x1061,125},
-  {"SYNTHWAVE",drawSynthwave,0x0804,125},
   {"FLIP CLOCK",drawFlip,0x0841,90},
   {"RADAR",drawRadar,0x0041,120},
   {"METRO",drawMetro,0x0841,120},
   {"ORBITAL",drawOrbital,0x0023,160},
-  {"NIXIE",drawNixie,0x0800,250},
   {"RAIN",drawRain,0x0004,120},
   {"SWISS RAIL",drawSwissRail,0xF79E,100},
   {"WORD CLOCK",drawWordClock,0x0841,0},
@@ -65,7 +57,7 @@ void paintBand(const State& st,const Moment& t,int band,const char* status,const
   if(st.menu()){settings(st,status,source,hubStatus);return;}
   face.draw(t);
   drawOverlays(nowMs);
-  if(t.twelve && band==2 && st.face!=1 && st.face!=10 && st.face!=11 && st.face!=customFaceIndex){
+  if(t.twelve && band==2 && st.face!=0 && st.face!=6 && st.face!=7 && st.face!=customFaceIndex){
     box(109,225,22,10,0x0000);
     label(120,226,t.period,1,1,0xffff);
   }

@@ -21,7 +21,7 @@ int main(){
   retry.after(100,true);
   assert(!retry.ready(21600099) && retry.ready(21600100));
   State st;
-  assert(faceCount==16);
+  assert(faceCount==12);
   Button b;
   assert(b.poll(true,4)==None && b.poll(false,20)==None);
   assert(b.poll(true,40)==None && b.poll(true,72)==None);
