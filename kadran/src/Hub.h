@@ -22,6 +22,7 @@ struct Hub {
   bool isAP = false;
   bool showInfo = false;
   bool dirty = false;
+  bool facePrefsDirty = false;
   bool patchPending = false;
   uint16_t patchX = 0, patchY = 0, patchW = 0, patchH = 0;
 
@@ -275,7 +276,21 @@ struct Hub {
     j += canvas.timerRemainingMs(now);
     j += ",\"timerTotalMs\":";
     j += canvas.timerTotalMs;
-    j += "}";
+    j += ",\"faceTheme\":[";
+    for (int i = 0; i < faceCount; ++i) {
+      if (i) j += ',';
+      j += st.faceTheme[i];
+    }
+    j += "],\"faceOpt\":[";
+    for (int i = 0; i < faceCount; ++i) {
+      if (i) j += ',';
+      j += st.faceOpt[i];
+    }
+    j += "],\"hiddenMask\":";
+    j += st.hiddenMask;
+    j += ",\"metroCode\":\"";
+    j += st.metroCode;
+    j += "\"}";
     server.sendHeader("Connection", "close");
     server.send(200, "application/json", j);
   }
@@ -344,6 +359,41 @@ struct Hub {
         int ov = server.arg("overlay").toInt();
         if (ov >= 0 && ov <= 2) {
           canvas.overlay = uint8_t(ov);
+          dirty = true;
+        }
+      }
+      if (server.hasArg("fidx")) {
+        int fi = server.arg("fidx").toInt();
+        if (fi >= 0 && fi < faceCount) {
+          if (server.hasArg("ftheme")) {
+            st.faceTheme[fi] = uint8_t(server.arg("ftheme").toInt()) & 3;
+            facePrefsDirty = true;
+            dirty = true;
+          }
+          if (server.hasArg("fopt")) {
+            st.faceOpt[fi] = uint8_t(server.arg("fopt").toInt()) & 3;
+            facePrefsDirty = true;
+            dirty = true;
+          }
+          if (server.hasArg("fhide")) {
+            bool h = server.arg("fhide") == "1" || server.arg("fhide") == "true";
+            if (h) st.hiddenMask |= (1UL << fi);
+            else st.hiddenMask &= ~(1UL << fi);
+            facePrefsDirty = true;
+          }
+        }
+      }
+      if (server.hasArg("mcode")) {
+        String mc = server.arg("mcode");
+        mc.trim();
+        mc.toUpperCase();
+        if (mc.length() >= 1 && mc.length() <= 3) {
+          memset(st.metroCode, 0, sizeof st.metroCode);
+          for (size_t i = 0; i < mc.length() && i < 3; ++i) {
+            char c = mc[i];
+            st.metroCode[i] = (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ? c : 'X';
+          }
+          facePrefsDirty = true;
           dirty = true;
         }
       }

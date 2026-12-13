@@ -27,22 +27,34 @@ struct Button {
 };
 enum Row {Format, Motion, Rotate, Radio, Portal, Exit, Rows};
 struct State {
+  static constexpr int maxFaces=24;
   int face=0;
   bool twelve=false,motion=true,wifi=false,hub=false;
   uint8_t rotation=0; // 0=0°, 1=90°, 2=180°, 3=270°
+  uint8_t faceTheme[maxFaces]={};
+  uint8_t faceOpt[maxFaces]={};
+  uint32_t hiddenMask=0;
+  char metroCode[4]={'I','S','T',0};
   int row=-1;
   bool menu()const{return row>=0;}
-  uint8_t pack()const{return face|(twelve?16:0)|(motion?32:0)|(wifi?64:0);}
+  uint8_t pack()const{return (face&15)|(twelve?16:0)|(motion?32:0)|(wifi?64:0);}
   void restore(uint8_t v,int count){
     face=(v&15)<count?v&15:0;
     twelve=v&16;motion=v&32;wifi=v&64;
+  }
+  bool isHidden(int idx)const{return idx>=0 && idx<32 && ((hiddenMask>>idx)&1U);}
+  void stepFace(int d,int count){
+    for(int tries=0;tries<count;tries++){
+      face=(face+count+d)%count;
+      if(!isHidden(face))return;
+    }
   }
   void handle(Gesture g,int count,bool configured){
     if(g==None)return;
     if(g!=Hold){
       int d=g==Tap?1:-1;
       if(menu())row=(row+Rows+d)%Rows;
-      else face=(face+count+d)%count;
+      else stepFace(d,count);
     }else if(!menu())row=Format;
     else if(row==Format)twelve=!twelve;
     else if(row==Motion)motion=!motion;

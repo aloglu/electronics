@@ -445,6 +445,29 @@ body.modal-open{overflow:hidden;}
 
   <!-- TAB 2: WATCH FACES -->
   <section class="view" id="view-faces">
+    <div class="panel" id="faceCustomPanel">
+      <div class="panel-hdr">
+        <span class="panel-title" id="fcTitle">CUSTOMIZE FACE</span>
+        <button class="btn sm" id="fcHideBtn" onclick="toggleFaceHide()">IN ROTATION</button>
+      </div>
+      <div id="fcThemeWrap" style="margin-bottom:8px;">
+        <div class="mono" style="font-size:10px;font-weight:800;color:var(--muted);margin-bottom:5px;" id="fcThemeLabel">THEME</div>
+        <div class="seg" id="fcThemeSeg"></div>
+      </div>
+      <div id="fcOptWrap" style="margin-bottom:8px;">
+        <div class="mono" style="font-size:10px;font-weight:800;color:var(--muted);margin-bottom:5px;" id="fcOptLabel">STYLE</div>
+        <div class="seg" id="fcOptSeg"></div>
+      </div>
+      <div id="fcMetroWrap" style="display:none;margin-top:8px;">
+        <div class="mono" style="font-size:10px;font-weight:800;color:var(--muted);margin-bottom:5px;">AIRPORT / CITY CODE (3 CHARS)</div>
+        <div class="row" style="gap:6px;">
+          <input class="field mono" id="metroCodeInput" maxlength="3" style="width:96px;text-transform:uppercase;text-align:center;" value="IST">
+          <button class="btn sm primary" onclick="saveMetroCode()">SET CODE</button>
+        </div>
+      </div>
+      <div class="mono" id="fcNoneMsg" style="display:none;font-size:11px;color:var(--muted);">No extra options for this face. You can still show/hide it from the watch button.</div>
+    </div>
+
     <div class="panel">
       <div class="panel-hdr">
         <span class="panel-title">WATCH FACES</span>
@@ -661,21 +684,42 @@ const FACE_STYLE=[
   {bg:'#001808',fg:'#8FF2A0',tag:'>_'},
   {bg:'#10140A',fg:'#FDBA45',tag:'MU'},
   {bg:'#12041C',fg:'#FF4FD8',tag:'84'},
-  {bg:'#121418',fg:'#FFFFFF',tag:'12'},
+  {bg:'#181A20',fg:'#F7F1E1',tag:'12'},
   {bg:'#001A0A',fg:'#4ADE80',tag:'◎'},
-  {bg:'#180400',fg:'#F97316',tag:'M1'},
+  {bg:'#141416',fg:'#FECA2C',tag:'IST'},
   {bg:'#040C1E',fg:'#60A5FA',tag:'○'},
   {bg:'#1A0800',fg:'#FF8A2B',tag:'09'},
-  {bg:'#02081A',fg:'#38BDF8',tag:'///'},
+  {bg:'#060A1E',fg:'#38BDF8',tag:'///'},
+  {bg:'#F7F5EE',fg:'#D82626',tag:'XII'},
+  {bg:'#121210',fg:'#FDBA45',tag:'TEN'},
+  {bg:'#1E0610',fg:'#FF6B2B',tag:'◉'},
+  {bg:'#001406',fg:'#22C55E',tag:'01'},
+  {bg:'#020624',fg:'#FACC15',tag:'ᗧ'},
   {bg:'#191816',fg:'#E8B828',tag:'ART'}
 ];
 
+// Per-face customization metadata
+const FACE_CFG={
+  1:{tLabel:'PHOSPHOR',themes:['GREEN','AMBER','CYAN','WHITE'],oLabel:'SCANLINES',opts:['ON','OFF']},
+  4:{tLabel:'CHASSIS',themes:['CHARCOAL','CREAM','RED','NAVY'],oLabel:'SECONDS',opts:['SHOW','MINIMAL']},
+  5:{tLabel:'SCOPE COLOR',themes:['GREEN','AMBER','RED','CYAN'],oLabel:'SWEEP SPEED',opts:['FAST 6S','REAL 60S']},
+  6:{tLabel:'BOARD THEME',themes:['GOLD','SWISS','BLUE','CREAM'],oLabel:'LEFT TILE',opts:['GATE','CITY','FLIGHT'],metro:true},
+  7:{tLabel:'WORLD',themes:['EARTH','MARS','EUROPA','WIRE'],oLabel:'MOON ORBIT',opts:['REAL 60S','FAST']},
+  9:{tLabel:'PALETTE',themes:['NEON','BLUE','AMBER','MONO'],oLabel:'INTENSITY',opts:['STORM','DRIZZLE']},
+  10:{tLabel:'DIAL',themes:['WHITE','BLACK','CREAM','YELLOW'],oLabel:'SECOND HAND',opts:['SWEEP','TICK']},
+  11:{tLabel:'GLOW COLOR',themes:['AMBER','WHITE','MINT','RED'],oLabel:'MINUTE DOTS',opts:['SHOW','HIDE']},
+  12:{tLabel:'WAX PALETTE',themes:['SUNSET','ACID','OCEAN','VIOLET'],oLabel:'FLOW SPEED',opts:['CALM','BOIL']},
+  13:{tLabel:'RAIN COLOR',themes:['GREEN','RED','GOLD','CYAN'],oLabel:'DENSITY',opts:['DENSE','SPARSE']},
+  14:{tLabel:'ARCADE PALETTE',themes:['CLASSIC','PINK','MINT','AMBER'],oLabel:'TRACK MODE',opts:['EAT DOTS','RAINBOW']}
+};
+
 let demoMode=false;
 let state={
-  face:0,customFace:10,
-  faces:['NIGHT SHIFT','TERMINAL','NOSTROMO','SYNTHWAVE','FLIP CLOCK','RADAR','METRO','ORBITAL','NIXIE','RAIN','CUSTOM'],
+  face:0,customFace:15,
+  faces:['NIGHT SHIFT','TERMINAL','NOSTROMO','SYNTHWAVE','FLIP CLOCK','RADAR','METRO','ORBITAL','NIXIE','RAIN','SWISS RAIL','WORD CLOCK','LAVA LAMP','MATRIX','ARCADE','CUSTOM'],
   twelve:false,motion:true,rotation:0,overlay:1,wifiConfigured:false,hubMode:'DEMO',ip:'LOCAL',source:'PHONE TIME',
-  timerActive:false,timerRemainingMs:0,timerTotalMs:0
+  timerActive:false,timerRemainingMs:0,timerTotalMs:0,
+  faceTheme:new Array(16).fill(0),faceOpt:new Array(16).fill(0),hiddenMask:0,metroCode:'IST'
 };
 
 // Canvas state
@@ -1333,16 +1377,20 @@ function renderState(){
   // Faces grid
   const fg=document.getElementById('faceGrid');
   fg.innerHTML='';
+  const mask=state.hiddenMask||0;
   state.faces.forEach((name,idx)=>{
     const st=FACE_STYLE[idx]||FACE_STYLE[0];
+    const hidden=!!((mask>>>idx)&1);
     const card=document.createElement('button');
     card.className='face-card'+(state.face===idx?' active':'');
+    if(hidden)card.style.opacity='0.52';
     card.innerHTML=
       '<div class="mini-dial mono" style="background:'+st.bg+';color:'+st.fg+';">'+st.tag+'</div>'+
-      '<div class="face-name mono">'+name+'</div>';
+      '<div class="face-name mono">'+name+(hidden?' · HIDE':'')+'</div>';
     card.onclick=()=>postState({face:idx});
     fg.appendChild(card);
   });
+  renderFaceCustomizer();
 
   // Desk settings
   document.getElementById('fmt24').classList.toggle('active',!state.twelve);
@@ -1395,6 +1443,71 @@ async function loadExistingCanvas(){
   }catch(_){}
 }
 
+function renderFaceCustomizer(){
+  const idx=state.face||0;
+  const name=(state.faces&&state.faces[idx])||'FACE';
+  const cfg=FACE_CFG[idx];
+  const hidden=!!(((state.hiddenMask||0)>>>idx)&1);
+  document.getElementById('fcTitle').textContent='CUSTOMIZE · '+name;
+  const hb=document.getElementById('fcHideBtn');
+  hb.textContent=hidden?'HIDDEN':'IN ROTATION';
+  hb.classList.toggle('active',!hidden);
+
+  const tWrap=document.getElementById('fcThemeWrap');
+  const oWrap=document.getElementById('fcOptWrap');
+  const mWrap=document.getElementById('fcMetroWrap');
+  const none=document.getElementById('fcNoneMsg');
+  if(!cfg){
+    tWrap.style.display='none';oWrap.style.display='none';
+    mWrap.style.display='none';none.style.display='block';
+    return;
+  }
+  none.style.display='none';
+  tWrap.style.display='block';
+  oWrap.style.display='block';
+  mWrap.style.display=cfg.metro?'block':'none';
+  if(cfg.metro){
+    const mi=document.getElementById('metroCodeInput');
+    if(document.activeElement!==mi)mi.value=state.metroCode||'IST';
+  }
+  const curT=(state.faceTheme&&state.faceTheme[idx])||0;
+  const curO=(state.faceOpt&&state.faceOpt[idx])||0;
+  document.getElementById('fcThemeLabel').textContent=cfg.tLabel;
+  const tSeg=document.getElementById('fcThemeSeg');
+  tSeg.innerHTML='';
+  cfg.themes.forEach((lbl,i)=>{
+    const b=document.createElement('button');
+    b.textContent=lbl;
+    if(curT===i)b.className='active';
+    b.onclick=()=>postState({fidx:idx,ftheme:i});
+    tSeg.appendChild(b);
+  });
+  document.getElementById('fcOptLabel').textContent=cfg.oLabel;
+  const oSeg=document.getElementById('fcOptSeg');
+  oSeg.innerHTML='';
+  cfg.opts.forEach((lbl,i)=>{
+    const b=document.createElement('button');
+    b.textContent=lbl;
+    if(curO===i)b.className='active';
+    b.onclick=()=>postState({fidx:idx,fopt:i});
+    oSeg.appendChild(b);
+  });
+}
+
+function toggleFaceHide(){
+  const idx=state.face||0;
+  const hidden=!!(((state.hiddenMask||0)>>>idx)&1);
+  postState({fidx:idx,fhide:hidden?0:1});
+  toast(hidden?'SHOWN IN ROTATION':'HIDDEN FROM BUTTON');
+}
+
+function saveMetroCode(){
+  const raw=(document.getElementById('metroCodeInput').value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3);
+  if(!raw){toast('ENTER 1-3 CHARS');return;}
+  postState({mcode:raw});
+  toast('CODE: '+raw);
+}
+
 async function postState(params){
   if(demoMode){
     if('face' in params)state.face=+params.face;
@@ -1402,6 +1515,16 @@ async function postState(params){
     if('motion' in params)state.motion=!!+params.motion;
     if('rotation' in params)state.rotation=(+params.rotation)&3;
     if('overlay' in params)state.overlay=+params.overlay;
+    if('fidx' in params){
+      const fi=+params.fidx;
+      if('ftheme' in params)state.faceTheme[fi]=+params.ftheme;
+      if('fopt' in params)state.faceOpt[fi]=+params.fopt;
+      if('fhide' in params){
+        if(+params.fhide)state.hiddenMask|=(1<<fi);
+        else state.hiddenMask&=~(1<<fi);
+      }
+    }
+    if('mcode' in params)state.metroCode=params.mcode;
     renderState();
     return;
   }

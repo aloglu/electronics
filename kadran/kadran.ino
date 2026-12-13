@@ -72,12 +72,16 @@ void loop(){
   if(state.menu() && now-changedAt>20000 && !button.down){state.row=-1;redraw=true;}
   hub.poll(state,now);
   if(hub.dirty){redraw=true;hub.dirty=false;changedAt=now;}
-  if((saved!=state.pack() || savedRot!=state.rotation || savedOverlay!=deck::canvas.overlay) && now-changedAt>=2000){
+  if((saved!=state.pack() || savedRot!=state.rotation || savedOverlay!=deck::canvas.overlay || hub.facePrefsDirty) && now-changedAt>=2000){
     if(clockSync.save(state)){
       saved=state.pack();savedRot=state.rotation;
       if(clockSync.available && savedOverlay!=deck::canvas.overlay){
         clockSync.store.putUChar("overlay",deck::canvas.overlay);
         savedOverlay=deck::canvas.overlay;
+      }
+      if(hub.facePrefsDirty){
+        clockSync.saveFacePrefs(state);
+        hub.facePrefsDirty=false;
       }
     }
     changedAt=now;
@@ -122,7 +126,8 @@ void loop(){
   if((state.menu() || hub.showInfo)?redraw:(full || second || timerTick || (interval && now-lastFrame>=uint32_t(interval)))){
     lastFrame=now;
     tm local;localtime_r(&tv.tv_sec,&local);
-    deck::Moment t(local,tv.tv_usec/1000,state.twelve,state.motion);
+    deck::Moment t(local,tv.tv_usec/1000,state.twelve,state.motion,
+                   state.faceTheme[state.face],state.faceOpt[state.face],state.metroCode);
     for(int band=0;band<3;band++){
       if(!full && !state.menu() && !hub.showInfo && !deck::canvas.timerActive && !deck::canvas.pingActive(now)){
         if(state.face==0 && (band==1 || (band==2 && !second)))continue;

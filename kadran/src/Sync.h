@@ -25,7 +25,14 @@ struct Sync {
     String zone="UTC0";
     if(available){
       st.restore(store.getUChar("settings",32),count);
+      uint8_t savedFace=store.getUChar("face",uint8_t(st.face));
+      if(savedFace<count)st.face=savedFace;
       st.rotation=store.getUChar("rot",0)&3;
+      st.hiddenMask=store.getUInt("hide",0);
+      if(store.getBytesLength("fth")==sizeof st.faceTheme)store.getBytes("fth",st.faceTheme,sizeof st.faceTheme);
+      if(store.getBytesLength("fop")==sizeof st.faceOpt)store.getBytes("fop",st.faceOpt,sizeof st.faceOpt);
+      String mc=store.getString("mcode","IST");
+      if(mc.length()>=1){strncpy(st.metroCode,mc.c_str(),3);st.metroCode[3]=0;}
       if(store.getBytesLength("net")==sizeof net)store.getBytes("net",&net,sizeof net);
       zone=store.getString("zone","UTC0");
     }
@@ -67,8 +74,16 @@ struct Sync {
   bool save(const State& st){
     if(!available)return false;
     bool ok=store.putUChar("settings",st.pack())==1;
+    ok=store.putUChar("face",uint8_t(st.face))==1 && ok;
     ok=store.putUChar("rot",st.rotation&3)==1 && ok;
     return ok;
+  }
+  void saveFacePrefs(const State& st){
+    if(!available)return;
+    store.putBytes("fth",st.faceTheme,sizeof st.faceTheme);
+    store.putBytes("fop",st.faceOpt,sizeof st.faceOpt);
+    store.putUInt("hide",st.hiddenMask);
+    store.putString("mcode",st.metroCode);
   }
   // Accept one newline-terminated USB request. Never echo the password.
   bool command(char* msg,State& st){

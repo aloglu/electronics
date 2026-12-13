@@ -47,6 +47,31 @@ inline void disc(int x,int y,int r,int c){
     box(x-w,y+i,2*w+1,1,c);
   }
 }
+inline void thickLine(int x0,int y0,int x1,int y1,int r,int c){
+  int dx=abs(x1-x0),dy=abs(y1-y0),steps=hi(dx,dy);
+  if(steps<=0){disc(x0,y0,r,c);return;}
+  for(int i=0;i<=steps;i++){
+    int x=x0+(x1-x0)*i/steps;
+    int y=y0+(y1-y0)*i/steps;
+    if(r<=1)box(x-r,y-r,r*2+1,r*2+1,c);
+    else disc(x,y,r,c);
+  }
+}
+// Sleek geometric bold numeral (0-9) for Flip Clock, Rain, Arcade
+inline void bigDigit(int x,int y,int w,int h,char ch,int c,int thick=5){
+  if(ch<'0' || ch>'9')return;
+  static const uint8_t segs[10]={0x3F,0x06,0x5B,0x4F,0x66,0x6D,0x7D,0x07,0x7F,0x6F};
+  uint8_t m=segs[ch-'0'];
+  int t=clamp(thick,2,lo(w/3,h/5));
+  int mid=h/2;
+  if(m&1)  box(x+1,y,w-2,t,c);                   // top
+  if(m&2)  box(x+w-t,y+1,t,mid-1,c);             // top-right
+  if(m&4)  box(x+w-t,y+mid,t,h-mid-1,c);         // bot-right
+  if(m&8)  box(x+1,y+h-t,w-2,t,c);               // bottom
+  if(m&16) box(x,y+mid,t,h-mid-1,c);             // bot-left
+  if(m&32) box(x,y+1,t,mid-1,c);                 // top-left
+  if(m&64) box(x+1,y+mid-t/2,w-2,t,c);           // middle
+}
 inline void ring(int x,int y,int r,int c){
   int a=r,b=0,e=1-r;
   while(a>=b){
@@ -79,9 +104,12 @@ struct Moment {
   int s, hour, minute, ms;
   bool twelve, motion;
   const char* period;
-  Moment(const tm& t,int fraction,bool twelveHour,bool animate):
+  uint8_t theme=0, opt=0;
+  char tag[4]={'I','S','T',0};
+  Moment(const tm& t,int fraction,bool twelveHour,bool animate,uint8_t th=0,uint8_t op=0,const char* code="IST"):
       s(t.tm_sec),hour(t.tm_hour),minute(t.tm_min),ms(fraction),
-      twelve(twelveHour),motion(animate){
+      twelve(twelveHour),motion(animate),theme(th),opt(op){
+    if(code && code[0]){strncpy(tag,code,3);tag[3]=0;}
     period=twelve?(hour>=12?"PM":"AM"):"24 H";
     strftime(hm,sizeof hm,twelve?"%I:%M":"%H:%M",&t);
     strftime(date,sizeof date,"%a %d %b",&t);

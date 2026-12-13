@@ -10,6 +10,11 @@
 #include "faces/Orbital.h"
 #include "faces/Nixie.h"
 #include "faces/Rain.h"
+#include "faces/SwissRail.h"
+#include "faces/WordClock.h"
+#include "faces/LavaLamp.h"
+#include "faces/Matrix.h"
+#include "faces/Arcade.h"
 #include "Canvas.h"
 namespace deck {
 struct Face {
@@ -19,20 +24,25 @@ struct Face {
 };
 const Face faces[]={
   {"NIGHT SHIFT",drawNightShift,night,200},
-  {"TERMINAL",drawTerminal,crt,0},
+  {"TERMINAL",drawTerminal,crt,250},
   {"NOSTROMO",drawNostromo,0x1061,125},
   {"SYNTHWAVE",drawSynthwave,0x0804,125},
-  {"FLIP CLOCK",drawFlip,0x0841,120},
-  {"RADAR",drawRadar,0x0041,125},
-  {"METRO",drawMetro,0x0800,150},
-  {"ORBITAL",drawOrbital,0x0023,180},
+  {"FLIP CLOCK",drawFlip,0x0841,90},
+  {"RADAR",drawRadar,0x0041,120},
+  {"METRO",drawMetro,0x0841,120},
+  {"ORBITAL",drawOrbital,0x0023,160},
   {"NIXIE",drawNixie,0x0800,250},
-  {"RAIN",drawRain,0x0004,140},
+  {"RAIN",drawRain,0x0004,120},
+  {"SWISS RAIL",drawSwissRail,0xF79E,100},
+  {"WORD CLOCK",drawWordClock,0x0841,0},
+  {"LAVA LAMP",drawLavaLamp,0x1002,120},
+  {"MATRIX",drawMatrix,0x0020,110},
+  {"ARCADE",drawArcade,0x0022,120},
   {"CUSTOM",drawCustom,0x0841,80}
 };
 constexpr int faceCount=sizeof faces/sizeof faces[0];
 constexpr int customFaceIndex=faceCount-1;
-static_assert(faceCount<=16,"Saved face needs more than four bits");
+static_assert(faceCount<=State::maxFaces,"Too many faces for State");
 void settings(const State& st,const char* status,const char* source,const char* hubStatus="OFF"){
   label(120,16,"SETUP",2,3,amber);
   const char* rotLabels[]={"0","90","180","270"};
@@ -55,7 +65,7 @@ void paintBand(const State& st,const Moment& t,int band,const char* status,const
   if(st.menu()){settings(st,status,source,hubStatus);return;}
   face.draw(t);
   drawOverlays(nowMs);
-  if(t.twelve && band==2 && st.face!=1 && st.face!=customFaceIndex){
+  if(t.twelve && band==2 && st.face!=1 && st.face!=10 && st.face!=11 && st.face!=customFaceIndex){
     box(109,225,22,10,0x0000);
     label(120,226,t.period,1,1,0xffff);
   }
