@@ -88,7 +88,7 @@ void drawFlip(const Moment& t){
     int prev=(t.s+59)%60;
     flipCard(103,176,28,42,'0'+prev/10,t.sec[0],phase,p.topC,p.botC,p.fg,p.hinge,p.groove,3);
     flipCard(137,176,28,42,'0'+prev%10,t.sec[1],phase,p.topC,p.botC,p.fg,p.hinge,p.groove,3);
-    label(120,210,"KADRAN",1,3,p.hinge);
+    drawBrand(120,210,t.brand,3,p.hinge);
   }else{
     label(120,186,t.period,2,2,p.hinge);
   }

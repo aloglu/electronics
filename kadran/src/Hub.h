@@ -139,12 +139,27 @@ struct Hub {
     return ok;
   }
 
+  bool loadBrand() {
+    if (!fsReady || !LittleFS.exists("/brand.bin")) return false;
+    constexpr size_t bytes = CanvasState::brandW * CanvasState::brandH * 2;
+    File f = LittleFS.open("/brand.bin", "r");
+    if (!f || f.size() != bytes) {
+      if (f) f.close();
+      return false;
+    }
+    bool ok = f.read(reinterpret_cast<uint8_t*>(canvas.brandSprite), bytes) == bytes;
+    f.close();
+    canvas.hasBrandSprite = ok;
+    return ok;
+  }
+
   void begin(Sync& sync) {
     fsReady = LittleFS.begin(true);
     if (sync.available) {
       uint8_t ov = sync.store.getUChar("overlay", 1);
       canvas.overlay = ov <= 2 ? ov : 1;
     }
+    loadBrand();
     if (!loadClip()) {
       loadCanvas();
     }
@@ -292,7 +307,11 @@ struct Hub {
     j += int(st.bootFace);
     j += ",\"metroCode\":\"";
     j += st.metroCode;
-    j += "\"}";
+    j += "\",\"dialText\":\"";
+    j += st.dialText;
+    j += "\",\"hasBrandSprite\":";
+    j += canvas.hasBrandSprite ? "true" : "false";
+    j += "}";
     server.sendHeader("Connection", "close");
     server.send(200, "application/json", j);
   }
@@ -391,6 +410,26 @@ struct Hub {
           st.bootFace = int8_t(bf);
           facePrefsDirty = true;
         }
+      }
+      if (server.hasArg("dtxt")) {
+        String dt = server.arg("dtxt");
+        dt.trim();
+        dt.toUpperCase();
+        memset(st.dialText, 0, sizeof st.dialText);
+        if (dt.length() == 0) {
+          strcpy(st.dialText, "KADRAN");
+        } else {
+          size_t n = 0;
+          for (size_t i = 0; i < dt.length() && n < 10; ++i) {
+            char c = dt[i];
+            if (c >= 32 && c <= 126 && c != '"' && c != '\\') st.dialText[n++] = c;
+          }
+          if (n == 0) strcpy(st.dialText, "KADRAN");
+        }
+        canvas.hasBrandSprite = false;
+        if (fsReady && LittleFS.exists("/brand.bin")) LittleFS.remove("/brand.bin");
+        facePrefsDirty = true;
+        dirty = true;
       }
       if (server.hasArg("mcode")) {
         String mc = server.arg("mcode");
@@ -651,6 +690,45 @@ struct Hub {
         } else if (up.status == UPLOAD_FILE_END) {
           if (uploadFile) uploadFile.close();
           if (uploadBytes < sizeof(ClipHeader)) uploadOk = false;
+        } else if (up.status == UPLOAD_FILE_ABORTED) {
+          if (uploadFile) uploadFile.close();
+          uploadOk = false;
+        }
+      }
+    );
+
+    // Upload 80x18 RGB565 dial brand sprite (for emoji / custom dial label)
+    server.on("/api/brand", HTTP_POST,
+      [this]() {
+        lastActivity = millis();
+        server.sendHeader("Connection", "close");
+        constexpr size_t bytes = CanvasState::brandW * CanvasState::brandH * 2;
+        if (!uploadOk || uploadBytes != bytes) {
+          server.send(400, "application/json", "{\"ok\":false}");
+          return;
+        }
+        canvas.hasBrandSprite = true;
+        dirty = true;
+        server.send(200, "application/json", "{\"ok\":true}");
+      },
+      [this]() {
+        constexpr size_t bytes = CanvasState::brandW * CanvasState::brandH * 2;
+        HTTPUpload& up = server.upload();
+        if (up.status == UPLOAD_FILE_START) {
+          lastActivity = millis();
+          uploadBytes = 0;
+          uploadOk = true;
+          if (fsReady) uploadFile = LittleFS.open("/brand.bin", "w");
+        } else if (up.status == UPLOAD_FILE_WRITE) {
+          if (uploadOk && uploadBytes + up.currentSize <= bytes) {
+            memcpy(reinterpret_cast<uint8_t*>(canvas.brandSprite) + uploadBytes, up.buf, up.currentSize);
+            if (uploadFile) uploadFile.write(up.buf, up.currentSize);
+            uploadBytes += up.currentSize;
+          } else {
+            uploadOk = false;
+          }
+        } else if (up.status == UPLOAD_FILE_END) {
+          if (uploadFile) uploadFile.close();
         } else if (up.status == UPLOAD_FILE_ABORTED) {
           if (uploadFile) uploadFile.close();
           uploadOk = false;

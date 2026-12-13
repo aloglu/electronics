@@ -111,6 +111,8 @@ input,textarea{
 .btn.yellow{background:var(--yellow);color:#191816;}
 .btn.dark{background:var(--ink);color:var(--paper);}
 .btn.sm{padding:6px 8px;font-size:11px;}
+.btn-close{width:34px;height:34px;padding:0;flex-shrink:0;}
+.btn-close svg{width:16px;height:16px;display:block;}
 .btn:disabled{opacity:.45;pointer-events:none;}
 
 /* Panels */
@@ -354,7 +356,10 @@ body.modal-open{overflow:hidden;}
   content:"";width:44px;height:5px;border-radius:3px;
   background:var(--border);opacity:.55;
 }
-.face-badges{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;}
+.face-badges{
+  display:flex;gap:4px;flex-wrap:nowrap;justify-content:center;align-items:center;
+  min-height:20px;width:100%;overflow:hidden;
+}
 .face-tag{
   font-size:9px;font-weight:900;letter-spacing:.06em;
   padding:2px 5px;border:1.5px solid var(--border);
@@ -595,7 +600,7 @@ body.modal-open{overflow:hidden;}
     <div class="sheet-handle" id="faceSheetHandle"></div>
     <div class="panel-hdr" id="faceSheetHdr" style="touch-action:none;">
       <span class="panel-title" id="fcTitle">CUSTOMIZE FACE</span>
-      <button class="btn sm" onclick="closeFaceSheet()">✕</button>
+      <button class="btn btn-close" onclick="closeFaceSheet()" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="square"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
     </div>
 
     <div id="fcThemeWrap" style="margin-bottom:10px;">
@@ -616,6 +621,15 @@ body.modal-open{overflow:hidden;}
       </div>
     </div>
 
+    <div id="fcBrandWrap" style="display:none;margin-bottom:10px;">
+      <div class="mono" style="font-size:10px;font-weight:800;color:var(--muted);margin-bottom:5px;">DIAL LABEL (TEXT OR EMOJI)</div>
+      <div class="row" style="gap:6px;">
+        <input class="field" id="brandInput" maxlength="10" style="flex:1;min-width:0;" value="KADRAN" placeholder="KADRAN or 🔥">
+        <button class="btn sm primary" onclick="saveBrandLabel()">SET</button>
+        <button class="btn sm" onclick="resetBrandLabel()">RESET</button>
+      </div>
+    </div>
+
     <div class="row stretch" style="margin-top:12px;padding-top:10px;border-top:2px solid var(--border);">
       <button class="btn sm" id="fcBootBtn" onclick="toggleBootFace()">SET BOOT FACE</button>
       <button class="btn sm" id="fcHideBtn" onclick="toggleFaceHide()">IN ROTATION</button>
@@ -628,7 +642,7 @@ body.modal-open{overflow:hidden;}
   <div class="modal-box">
     <div class="panel-hdr">
       <span class="panel-title">PLACE EMOJI STICKER</span>
-      <button class="btn sm" onclick="closeStickerModal()">✕</button>
+      <button class="btn btn-close" onclick="closeStickerModal()" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="square"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
     </div>
     <div class="crop-stage" id="stickerStage">
       <canvas id="stickerCanvas" width="240" height="240"></canvas>
@@ -655,7 +669,7 @@ body.modal-open{overflow:hidden;}
   <div class="modal-box">
     <div class="panel-hdr">
       <span class="panel-title" id="mediaTitle">IMPORT MEDIA</span>
-      <button class="btn sm" onclick="closeMediaModal()">✕</button>
+      <button class="btn btn-close" onclick="closeMediaModal()" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="square"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
     </div>
     <div class="crop-stage" id="cropStage">
       <canvas id="cropCanvas" width="240" height="240"></canvas>
@@ -747,12 +761,12 @@ const FACE_STYLE=[
 // Per-face customization metadata
 const FACE_CFG={
   0:{tLabel:'PHOSPHOR',themes:['GREEN','AMBER','CYAN','WHITE'],oLabel:'SCANLINES',opts:['ON','OFF']},
-  1:{tLabel:'CHASSIS',themes:['CHARCOAL','CREAM','RED','NAVY'],oLabel:'SECONDS',opts:['SHOW','MINIMAL']},
+  1:{tLabel:'CHASSIS',themes:['CHARCOAL','CREAM','RED','NAVY'],oLabel:'SECONDS',opts:['SHOW','MINIMAL'],brand:true},
   2:{tLabel:'SCOPE COLOR',themes:['GREEN','AMBER','RED','CYAN'],oLabel:'SWEEP SPEED',opts:['FAST 6S','REAL 60S']},
   3:{tLabel:'BOARD THEME',themes:['GOLD','SWISS','BLUE','CREAM'],oLabel:'LEFT TILE',opts:['GATE','CITY','FLIGHT'],metro:true},
   4:{tLabel:'WORLD',themes:['EARTH','MARS','EUROPA','WIRE'],oLabel:'MOON ORBIT',opts:['REAL 60S','FAST']},
   5:{tLabel:'PALETTE',themes:['NEON','BLUE','AMBER','MONO'],oLabel:'INTENSITY',opts:['STORM','DRIZZLE']},
-  6:{tLabel:'DIAL',themes:['WHITE','BLACK','CREAM','YELLOW'],oLabel:'SECOND HAND',opts:['SWEEP','TICK']},
+  6:{tLabel:'DIAL',themes:['WHITE','BLACK','CREAM','YELLOW'],oLabel:'SECOND HAND',opts:['SWEEP','TICK'],brand:true},
   7:{tLabel:'GLOW COLOR',themes:['AMBER','WHITE','MINT','RED'],oLabel:'MINUTE DOTS',opts:['SHOW','HIDE']},
   8:{tLabel:'WAX PALETTE',themes:['SUNSET','ACID','OCEAN','VIOLET'],oLabel:'FLOW SPEED',opts:['CALM','BOIL']},
   9:{tLabel:'RAIN COLOR',themes:['GREEN','RED','GOLD','CYAN'],oLabel:'DENSITY',opts:['DENSE','SPARSE']},
@@ -765,7 +779,7 @@ let state={
   faces:['TERMINAL','FLIP CLOCK','RADAR','METRO','ORBITAL','RAIN','SWISS RAIL','WORD CLOCK','LAVA LAMP','MATRIX','ARCADE','CUSTOM'],
   twelve:false,motion:true,rotation:0,overlay:1,wifiConfigured:false,hubMode:'DEMO',ip:'LOCAL',source:'PHONE TIME',
   timerActive:false,timerRemainingMs:0,timerTotalMs:0,
-  faceTheme:new Array(12).fill(0),faceOpt:new Array(12).fill(0),hiddenMask:0,metroCode:'IST'
+  faceTheme:new Array(12).fill(0),faceOpt:new Array(12).fill(0),hiddenMask:0,metroCode:'IST',dialText:'KADRAN',hasBrandSprite:false
 };
 
 // Canvas state
@@ -1439,7 +1453,7 @@ function renderState(){
     card.innerHTML=
       '<div class="mini-dial mono" style="background:'+st.bg+';color:'+st.fg+';">'+st.tag+'</div>'+
       '<div class="face-name mono">'+name+'</div>'+
-      (badges?('<div class="face-badges">'+badges+'</div>'):'');
+      '<div class="face-badges">'+badges+'</div>';
     card.onclick=()=>{
       if(state.face===idx)openFaceSheet();
       else postState({face:idx});
@@ -1560,17 +1574,23 @@ function renderFaceCustomizer(){
   const tWrap=document.getElementById('fcThemeWrap');
   const oWrap=document.getElementById('fcOptWrap');
   const mWrap=document.getElementById('fcMetroWrap');
+  const bWrap=document.getElementById('fcBrandWrap');
   if(!cfg){
     tWrap.style.display='none';oWrap.style.display='none';
-    mWrap.style.display='none';
+    mWrap.style.display='none';bWrap.style.display='none';
     return;
   }
   tWrap.style.display='block';
   oWrap.style.display='block';
   mWrap.style.display=cfg.metro?'block':'none';
+  bWrap.style.display=cfg.brand?'block':'none';
   if(cfg.metro){
     const mi=document.getElementById('metroCodeInput');
     if(document.activeElement!==mi)mi.value=state.metroCode||'IST';
+  }
+  if(cfg.brand){
+    const bi=document.getElementById('brandInput');
+    if(document.activeElement!==bi && !state.hasBrandSprite)bi.value=state.dialText||'KADRAN';
   }
   const curT=(state.faceTheme&&state.faceTheme[idx])||0;
   const curO=(state.faceOpt&&state.faceOpt[idx])||0;
@@ -1617,6 +1637,55 @@ function saveMetroCode(){
   toast('CODE: '+raw);
 }
 
+async function saveBrandLabel(){
+  const val=(document.getElementById('brandInput').value||'').trim();
+  if(!val){resetBrandLabel();return;}
+  // Pure ASCII -> fast crisp bitmap text
+  if(/^[\x20-\x7E]+$/.test(val)){
+    await postState({dtxt:val.toUpperCase().slice(0,10)});
+    toast('LABEL: '+val.toUpperCase().slice(0,10));
+    return;
+  }
+  // Contains emoji / Unicode -> render 80x18 RGB565 sprite with 0x0001 transparency key
+  const c=document.createElement('canvas');
+  c.width=80;c.height=18;
+  const g=c.getContext('2d');
+  g.clearRect(0,0,80,18);
+  // Pick legible text color for current face theme (light dials -> dark ink, dark dials -> warm ivory)
+  const f=state.face||0, th=(state.faceTheme&&state.faceTheme[f])||0;
+  const lightDial=(f===6 && th!==1) || (f===1 && th===1);
+  g.fillStyle=lightDial?'#191816':'#F5EFE2';
+  g.font='bold 14px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  g.textAlign='center';g.textBaseline='middle';
+  g.fillText(val,40,10);
+  const d=g.getImageData(0,0,80,18).data;
+  const out=new Uint8Array(80*18*2);
+  for(let i=0,j=0;i<d.length;i+=4,j+=2){
+    if(d[i+3]<96){
+      out[j]=0x01;out[j+1]=0x00; // transparent key 0x0001
+    }else{
+      let rgb=((d[i]&0xF8)<<8)|((d[i+1]&0xFC)<<3)|(d[i+2]>>3);
+      if(rgb===0x0001)rgb=0x0000;
+      out[j]=rgb&0xFF;out[j+1]=(rgb>>8)&0xFF;
+    }
+  }
+  if(demoMode){state.hasBrandSprite=true;toast('LABEL SET (DEMO)');return;}
+  try{
+    const fd=new FormData();
+    fd.append('b',new Blob([out],{type:'application/octet-stream'}),'brand.bin');
+    const res=await fetch('/api/brand',{method:'POST',body:fd});
+    if(!res.ok)throw new Error();
+    state.hasBrandSprite=true;
+    toast('DIAL LABEL SET!');
+  }catch(_){toast('LABEL FAILED');}
+}
+
+function resetBrandLabel(){
+  document.getElementById('brandInput').value='KADRAN';
+  postState({dtxt:'KADRAN'});
+  toast('RESET TO KADRAN');
+}
+
 async function postState(params){
   if(demoMode){
     if('face' in params)state.face=+params.face;
@@ -1635,6 +1704,7 @@ async function postState(params){
       }
     }
     if('mcode' in params)state.metroCode=params.mcode;
+    if('dtxt' in params){state.dialText=params.dtxt;state.hasBrandSprite=false;}
     renderState();
     return;
   }

@@ -127,7 +127,7 @@ void loop(){
     lastFrame=now;
     tm local;localtime_r(&tv.tv_sec,&local);
     deck::Moment t(local,tv.tv_usec/1000,state.twelve,state.motion,
-                   state.faceTheme[state.face],state.faceOpt[state.face],state.metroCode);
+                   state.faceTheme[state.face],state.faceOpt[state.face],state.metroCode,state.dialText);
     for(int band=0;band<3;band++){
       if(!full && !state.menu() && !hub.showInfo && !deck::canvas.timerActive && !deck::canvas.pingActive(now)){
         if(state.face==0 && band!=2)continue;

@@ -106,10 +106,12 @@ struct Moment {
   const char* period;
   uint8_t theme=0, opt=0;
   char tag[4]={'I','S','T',0};
-  Moment(const tm& t,int fraction,bool twelveHour,bool animate,uint8_t th=0,uint8_t op=0,const char* code="IST"):
+  char brand[11]={'K','A','D','R','A','N',0};
+  Moment(const tm& t,int fraction,bool twelveHour,bool animate,uint8_t th=0,uint8_t op=0,const char* code="IST",const char* br="KADRAN"):
       s(t.tm_sec),hour(t.tm_hour),minute(t.tm_min),ms(fraction),
       twelve(twelveHour),motion(animate),theme(th),opt(op){
     if(code && code[0]){strncpy(tag,code,3);tag[3]=0;}
+    if(br && br[0]){strncpy(brand,br,10);brand[10]=0;}
     period=twelve?(hour>=12?"PM":"AM"):"24 H";
     strftime(hm,sizeof hm,twelve?"%I:%M":"%H:%M",&t);
     strftime(date,sizeof date,"%a %d %b",&t);

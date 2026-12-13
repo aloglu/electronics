@@ -1,5 +1,6 @@
 #pragma once
 #include "Controls.h"
+#include "Canvas.h"
 #include "faces/Terminal.h"
 #include "faces/Flip.h"
 #include "faces/Radar.h"
@@ -11,7 +12,6 @@
 #include "faces/LavaLamp.h"
 #include "faces/Matrix.h"
 #include "faces/Arcade.h"
-#include "Canvas.h"
 namespace deck {
 struct Face {
   const char* name;

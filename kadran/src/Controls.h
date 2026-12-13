@@ -36,6 +36,7 @@ struct State {
   uint8_t faceOpt[maxFaces]={};
   uint32_t hiddenMask=0;
   char metroCode[4]={'I','S','T',0};
+  char dialText[11]={'K','A','D','R','A','N',0};
   int row=-1;
   bool menu()const{return row>=0;}
   uint8_t pack()const{return (face&15)|(twelve?16:0)|(motion?32:0)|(wifi?64:0);}

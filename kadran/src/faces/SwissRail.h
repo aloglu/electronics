@@ -27,8 +27,8 @@ void drawSwissRail(const Moment& t){
     else line(x0,y0,x1,y1,p.inkC);
   }
 
-  // Minimal dial wordmark + date window at 6 o'clock
-  label(120,66,"KADRAN",1,2,p.sub);
+  // Minimal dial wordmark (text or emoji sprite) + date window at 6 o'clock
+  drawBrand(120,66,t.brand,2,p.sub);
   char dayBuf[7];
   snprintf(dayBuf,sizeof dayBuf,"%.6s",t.date+4); // "13 DEC"
   box(92,158,56,16,mix(p.bg,p.bezel,120));

@@ -36,6 +36,8 @@ struct Sync {
       if(store.getBytesLength("fop")==sizeof st.faceOpt)store.getBytes("fop",st.faceOpt,sizeof st.faceOpt);
       String mc=store.getString("mcode","IST");
       if(mc.length()>=1){strncpy(st.metroCode,mc.c_str(),3);st.metroCode[3]=0;}
+      String dt=store.getString("dtxt","KADRAN");
+      if(dt.length()>=1){strncpy(st.dialText,dt.c_str(),10);st.dialText[10]=0;}
       if(store.getBytesLength("net")==sizeof net)store.getBytes("net",&net,sizeof net);
       zone=store.getString("zone","UTC0");
     }
@@ -88,6 +90,7 @@ struct Sync {
     store.putUInt("hide",st.hiddenMask);
     store.putChar("boot",st.bootFace);
     store.putString("mcode",st.metroCode);
+    store.putString("dtxt",st.dialText);
   }
   // Accept one newline-terminated USB request. Never echo the password.
   bool command(char* msg,State& st){

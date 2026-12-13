@@ -30,6 +30,13 @@ struct CanvasState {
   uint32_t clipLastMs = 0;
   bool hasClip = false;
 
+  // Optional custom brand/emoji sprite (80x18 RGB565, 0x0001 = transparent key)
+  static constexpr int brandW = 80;
+  static constexpr int brandH = 18;
+  static constexpr uint16_t brandKey = 0x0001;
+  uint16_t brandSprite[brandW * brandH] = {};
+  bool hasBrandSprite = false;
+
   // Clock overlay on Custom face: 0 = OFF, 1 = BOTTOM, 2 = TOP
   uint8_t overlay = 1;
 
@@ -81,6 +88,25 @@ struct CanvasState {
 };
 
 static CanvasState canvas;
+
+// Draws custom full-color emoji/text sprite if set, otherwise crisp ASCII label
+inline void drawBrand(int cx, int cy, const char* fallback, int spacing, int color) {
+  if (canvas.hasBrandSprite) {
+    int x0 = cx - CanvasState::brandW / 2;
+    int y0 = cy - CanvasState::brandH / 2 + 3;
+    for (int r = 0; r < CanvasState::brandH; ++r) {
+      int yy = y0 + r;
+      if (!visible(yy)) continue;
+      const uint16_t* src = canvas.brandSprite + r * CanvasState::brandW;
+      for (int c = 0; c < CanvasState::brandW; ++c) {
+        uint16_t px = src[c];
+        if (px != CanvasState::brandKey) dot(x0 + c, yy, px);
+      }
+    }
+  } else if (fallback && fallback[0]) {
+    label(cx, cy, fallback, 1, spacing, color);
+  }
+}
 
 inline void drawCustom(const Moment& t) {
   if (canvas.hasClip && canvas.clipBuf && canvas.clipW > 0 && canvas.clipH > 0) {
