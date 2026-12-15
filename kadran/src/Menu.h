@@ -107,8 +107,15 @@ const uint16_t menuIcons[Rows][13]={
   {0x0000,0x03F8,0x0C06,0x1001,0x03F8,0x0404,0x0000,0x00E0,0x0110,0x0000,0x00E0,0x00E0,0x00E0},
   {0x07FC,0x0404,0x0404,0x0554,0x04A4,0x0554,0x04A4,0x0554,0x0404,0x0404,0x07FC,0x07BC,0x07FC},
   {0x000E,0x020A,0x0602,0x0E02,0x1FFE,0x1FFE,0x0E02,0x0602,0x020A,0x000E,0x0000,0x0000,0x0000}};
-inline void menuIcon(int which,int x,int y,int s,int color){
-  x-=13*s/2;y-=13*s/2;
+// (cx,cy) is the middle of the part that you can see. Empty rows and columns do not count.
+inline void menuIcon(int which,float cx,float cy,int s,int color){
+  int all=0,top=12,bottom=0,left=0,right=12;
+  for(int j=0;j<13;j++)if(menuIcons[which][j]){all|=menuIcons[which][j];top=lo(top,j);bottom=j;}
+  while(!(all>>(12-left)&1))left++;
+  while(!(all>>(12-right)&1))right--;
+  // The ball is heavier than the lines behind it, so it must sit more to the left
+  if(which==Motion)left+=2;
+  int x=int(roundf(cx+0.5f-(left+right+1)*s/2.f)),y=int(roundf(cy+0.5f-(top+bottom+1)*s/2.f));
   for(int j=0;j<13;j++)for(int i=0;i<13;i++)if(menuIcons[which][j]>>(12-i)&1)box(x+i*s,y+j*s,s,s,color);
 }
 
@@ -145,12 +152,17 @@ inline void settings(const State& st,const char* status,const char* source,const
     float dy=y-119.5f,far=79*79-dy*dy;
     if(far>0){int half=int(sqrtf(far)+0.5f);box(120-half,y,2*half,1,bg);}
   }
-  float a=dial.pos*tau/Rows,px=sinf(a),py=-cosf(a),kx=119.5f+px*99,ky=119.5f+py*99;
-  disc(int(roundf(kx)),int(roundf(ky)),19,on);
+  float a=dial.pos*tau/Rows,px=sinf(a),py=-cosf(a),kx=119.5f+px*98,ky=119.5f+py*98;
+  struct Spot{float x,y;bool near;} spots[Rows];
   for(int k=0;k<Rows;k++){
-    float b=k*tau/Rows,x=119.5f+sinf(b)*99,y=119.5f-cosf(b)*99;
-    menuIcon(k,int(roundf(x)),int(roundf(y)),2,hypotf(x-kx,y-ky)<16?bg:icon);
+    // Icons have an even width, so their middle is between two pixels
+    float b=k*tau/Rows,x=roundf(119+sinf(b)*98)+0.5f,y=roundf(119-cosf(b)*98)+0.5f;
+    bool near=hypotf(x-kx,y-ky)<16;
+    if(hypotf(x-kx,y-ky)<1){kx=x;ky=y;}
+    spots[k]={x,y,near};
   }
+  seg(kx,ky,kx,ky,19,on);
+  for(int k=0;k<Rows;k++)menuIcon(k,spots[k].x,spots[k].y,2,spots[k].near?bg:icon);
   arc(76,78,0,tau,rail);
   if(dial.hold>0)arc(74,78,0,dial.hold*tau,on);
   // The pointer
@@ -192,7 +204,7 @@ inline void drawHubScreen(const HubView& v,uint32_t now){
       arc(113,116,from,fminf(tau,from+0.7f),on);
       if(from+0.7f>tau)arc(113,116,0,from+0.7f-tau,on);
     }
-    menuIcon(Radio,120,78,5,now%700<480?on:soft);
+    menuIcon(Radio,119.5f,78,5,now%700<480?on:soft);
     label(120,128,"JOINING",3,1,pale);
     if(strlen(v.name)<=15)label(120,162,v.name,2,1,soft);
     else label(120,164,v.name,1,0,soft);
