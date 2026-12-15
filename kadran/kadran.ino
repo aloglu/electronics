@@ -91,8 +91,9 @@ void loop(){
     deck::nap.pressed();
     // Dismiss active ping banner or finished timer with a tap
     if(!state.menu() && !hub.showInfo && g==deck::Tap &&
-       (deck::canvas.pingActive(now) || (deck::canvas.timerActive && deck::canvas.timerRemainingMs(now)==0))){
-      if(deck::canvas.pingActive(now))deck::canvas.clearPing();
+       (deck::plan.due || deck::canvas.pingActive(now) || (deck::canvas.timerActive && deck::canvas.timerRemainingMs(now)==0))){
+      if(deck::plan.due){deck::plan.dismiss(now);deck::canvas.clearPing();}
+      else if(deck::canvas.pingActive(now))deck::canvas.clearPing();
       else deck::canvas.stopTimer();
       redraw=true;
     }else if(hub.showInfo){
@@ -116,13 +117,17 @@ void loop(){
   if(hub.dirty){redraw=true;hub.dirty=false;changedAt=now;}
   // pack() holds only four bits of the face number, so compare the face too
   bool unsaved=clockSync.available && (saved!=state.pack() || savedFace!=state.face || savedRot!=state.rotation ||
-                                      savedOverlay!=deck::canvas.overlay || hub.facePrefsDirty);
+                                      savedOverlay!=deck::canvas.overlay || hub.facePrefsDirty || deck::plan.dirty);
   if(unsaved && now-changedAt>=2000){
     if(clockSync.save(state)){
       saved=state.pack();savedFace=uint8_t(state.face);savedRot=state.rotation;
       if(clockSync.available && savedOverlay!=deck::canvas.overlay){
         clockSync.store.putUChar("overlay",deck::canvas.overlay);
         savedOverlay=deck::canvas.overlay;
+      }
+      if(deck::plan.dirty){
+        clockSync.store.putBytes("plan",&deck::plan.keep,sizeof deck::plan.keep);
+        deck::plan.dirty=false;
       }
       if(hub.facePrefsDirty){
         clockSync.saveFacePrefs(state);
@@ -165,6 +170,15 @@ void loop(){
   if(!state.menu() && !hub.showInfo && state.face==deck::customFaceIndex){
     clipTick=hub.stepClip(now,state.motion);
   }
+
+  // Reminders, and faces that change through the day
+  if(const deck::Slot* slot=deck::plan.step(time(nullptr),clockSync.known(),now)){
+    state.face=slot->face;
+    if(slot->saver)state.motion=slot->saver==2;
+    changedAt=now;redraw=true;
+  }
+  if(!state.menu() && !hub.showInfo && !deck::canvas.pingActive(now))
+    if(const char* text=deck::plan.show(now))deck::canvas.setPing(text,now,10000);
 
   // Draw again when a note goes away
   static bool noted=false;

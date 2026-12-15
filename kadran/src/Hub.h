@@ -3,12 +3,18 @@
 #include "Sync.h"
 #include "Nap.h"
 #include "WebApp.h"
+#include "WebFaces.h"
 #include <WiFi.h>
 #include <WebServer.h>
 #include <ESPmDNS.h>
 #include <DNSServer.h>
 #include <LittleFS.h>
 #include <stdlib.h>
+
+// Without the extra memory of the board, the Hub has so little room that it can lose the Wi-Fi
+#if defined(ARDUINO_XIAO_ESP32S3) && !defined(BOARD_HAS_PSRAM)
+#error "Add :PSRAM=opi to the board name, as in esp32:esp32:XIAO_ESP32S3:PSRAM=opi"
+#endif
 
 namespace deck {
 
@@ -59,6 +65,8 @@ struct Hub {
     return static_cast<uint16_t*>(malloc(bytes));
   }
 
+  uint32_t lastLink = 0;
+
   bool ensureFrame() {
     if (canvas.frame) return true;
     canvas.frame = allocPixels(240 * 240);
@@ -66,11 +74,25 @@ struct Hub {
     return canvas.frame != nullptr;
   }
 
+  // A clip and the drawing use the same memory, because there is no room for both.
+  // When the clip ends, the kept drawing comes back from the flash.
   void closeClip() {
     if (clipFile) clipFile.close();
-    canvas.hasClip = false;
     canvas.clipFrames = 0;
     canvas.clipCur = 0;
+    canvas.clipBuf = nullptr;
+    if (!canvas.hasClip) return;
+    canvas.hasClip = false;
+    if (!loadCanvas()) {
+      canvas.hasArt = false;
+      memset(canvas.frame, 0, 240 * 240 * 2);
+    }
+  }
+
+  bool readClip() {
+    size_t frameBytes = size_t(canvas.clipW) * canvas.clipH * 2;
+    return clipFile.seek(sizeof(ClipHeader) + size_t(canvas.clipCur) * frameBytes) &&
+           clipFile.read(reinterpret_cast<uint8_t*>(canvas.clipBuf), frameBytes) == frameBytes;
   }
 
   bool loadClip() {
@@ -94,15 +116,7 @@ struct Hub {
       f.close();
       return false;
     }
-    if (!canvas.clipBuf || canvas.clipW != hdr.width || canvas.clipH != hdr.height) {
-      free(canvas.clipBuf);
-      canvas.clipBuf = allocPixels(size_t(hdr.width) * hdr.height);
-    }
-    if (!canvas.clipBuf) {
-      f.close();
-      return false;
-    }
-    if (f.read(reinterpret_cast<uint8_t*>(canvas.clipBuf), frameBytes) != frameBytes) {
+    if (!ensureFrame()) {
       f.close();
       return false;
     }
@@ -113,8 +127,12 @@ struct Hub {
     canvas.clipFps = hdr.fps;
     canvas.clipCur = 0;
     canvas.clipLastMs = millis();
+    canvas.clipBuf = canvas.frame;
     canvas.hasClip = true;
-    return true;
+    canvas.hasArt = LittleFS.exists("/canvas.bin");
+    if (readClip()) return true;
+    closeClip();
+    return false;
   }
 
   bool loadCanvas() {
@@ -132,6 +150,12 @@ struct Hub {
     f.close();
     canvas.hasArt = ok;
     return ok;
+  }
+
+  // Show the kept clip or drawing again after a failed upload
+  void restore() {
+    if (canvas.hasClip) readClip();
+    else loadCanvas();
   }
 
   bool loadBrand() {
@@ -166,13 +190,7 @@ struct Hub {
     if (now - canvas.clipLastMs < period) return false;
     canvas.clipLastMs = now;
     canvas.clipCur = (canvas.clipCur + 1) % canvas.clipFrames;
-    size_t frameBytes = size_t(canvas.clipW) * canvas.clipH * 2;
-    size_t offset = sizeof(ClipHeader) + size_t(canvas.clipCur) * frameBytes;
-    if (!clipFile.seek(offset)) {
-      canvas.clipCur = 0;
-      clipFile.seek(sizeof(ClipHeader));
-    }
-    return clipFile.read(reinterpret_cast<uint8_t*>(canvas.clipBuf), frameBytes) == frameBytes;
+    return readClip();
   }
 
   void startAP(uint32_t now) {
@@ -240,7 +258,7 @@ struct Hub {
 
   void sendJsonState(const State& st, const Sync& sync, uint32_t now) {
     String j;
-    j.reserve(1280);
+    j.reserve(2600);
     j += "{\"face\":";
     j += st.face;
     j += ",\"customFace\":";
@@ -262,7 +280,12 @@ struct Hub {
     j += canvas.overlay;
     j += ",\"wifiConfigured\":";
     j += sync.configured() ? "true" : "false";
-    j += ",\"wifiAuto\":";
+    j += ",\"ssid\":\"";
+    for (const char* p = sync.net.name; *p; ++p) {
+      if (*p == '"' || *p == '\\') j += '\\';
+      if (uint8_t(*p) >= 32) j += *p;
+    }
+    j += "\",\"wifiAuto\":";
     j += st.wifi ? "true" : "false";
     j += ",\"wifiStatus\":\"";
     j += sync.status;
@@ -273,7 +296,39 @@ struct Hub {
     j += (isAP ? WiFi.softAPIP() : WiFi.localIP()).toString();
     j += "\",\"source\":\"";
     j += sync.source;
-    j += "\",\"asleep\":";
+    j += "\",\"known\":";
+    j += sync.known() ? "true" : "false";
+    j += ",\"now\":";
+    j += (unsigned long)time(nullptr);
+    j += ",\"plan\":[";
+    for (int i = 0; i < plan.keep.count; ++i) {
+      const Reminder& r = plan.keep.item[i];
+      if (i) j += ',';
+      j += '[';
+      j += r.at;
+      j += ',';
+      j += r.days;
+      j += ',';
+      j += r.on;
+      j += ",\"";
+      j += r.text;
+      j += "\"]";
+    }
+    j += "],\"sched\":{\"on\":";
+    j += plan.keep.scheduled ? "true" : "false";
+    j += ",\"list\":[";
+    for (int i = 0; i < plan.keep.slots; ++i) {
+      const Slot& s = plan.keep.slot[i];
+      if (i) j += ',';
+      j += '[';
+      j += s.at;
+      j += ',';
+      j += s.face;
+      j += ',';
+      j += s.saver;
+      j += ']';
+    }
+    j += "]},\"asleep\":";
     j += nap.before;
     j += ",\"driftMs\":";
     j += sync.driftMs;
@@ -346,6 +401,30 @@ struct Hub {
     server.send(200, "application/json", j);
   }
 
+  // "0,3,1" sets the theme or the option of each face
+  void readList(const char* name, uint8_t* to, bool option) {
+    String text = server.arg(name);
+    const char* p = text.c_str();
+    for (int i = 0; i < faceCount && *p; ++i) {
+      char* end;
+      long v = strtol(p, &end, 10);
+      if (end == p) break;
+      if (v >= 0 && v < (option ? faces[i].opts : faces[i].themes)) to[i] = uint8_t(v);
+      p = *end == ',' ? end + 1 : end;
+    }
+    facePrefsDirty = true;
+    dirty = true;
+  }
+
+  // Uploads go to a new file. The old drawing stays until the new one is complete.
+  static constexpr const char* partFile = "/upload.tmp";
+  bool keepUpload(const char* name) {
+    if (uploadOk && LittleFS.rename(partFile, name)) return true;  // this replaces the old file
+    if (fsReady && LittleFS.exists(partFile)) LittleFS.remove(partFile);
+    uploadOk = false;
+    return false;
+  }
+
   State* boundState = nullptr;
   Sync* boundSync = nullptr;
 
@@ -371,8 +450,29 @@ struct Hub {
       server.send_P(200, "text/html; charset=utf-8", reinterpret_cast<const char*>(webAppGz), webAppGzLen);
     });
 
-    server.on("/api/state", HTTP_GET, [this]() {
+    // The drawing code for the browser. Its address changes with each version, so the phone can keep it.
+    server.on("/faces.wasm", HTTP_GET, [this]() {
       lastActivity = millis();
+      server.sendHeader("Content-Encoding", "gzip");
+      server.sendHeader("Cache-Control", "public, max-age=31536000, immutable");
+      server.sendHeader("Connection", "close");
+      server.send_P(200, "application/wasm", reinterpret_cast<const char*>(webFacesGz), webFacesGzLen);
+    });
+
+    // One picture of the clip, for the phone
+    server.on("/api/frame", HTTP_GET, [this]() {
+      if (!canvas.hasClip || !canvas.clipBuf) { server.send(204, "text/plain", ""); return; }
+      server.send_P(200, "application/octet-stream", reinterpret_cast<const char*>(canvas.clipBuf),
+                    size_t(canvas.clipW) * canvas.clipH * 2);
+    });
+
+    // The page asks for the state again and again. Only a person who uses the page keeps the Hub on.
+    server.on("/api/state", HTTP_GET, [this]() {
+      if (!server.hasArg("quiet")) {
+        lastActivity = millis();
+        // The page is open, so the code on the screen has done its work
+        if (showInfo) { showInfo = false; dirty = true; }
+      }
       sendJsonState(*boundState, *boundSync, millis());
     });
 
@@ -422,6 +522,16 @@ struct Hub {
           dirty = true;
         }
       }
+      // Whole lists, so it does no harm when the same request comes twice
+      if (server.hasArg("themes")) readList("themes", st.faceTheme, false);
+      if (server.hasArg("opts")) readList("opts", st.faceOpt, true);
+      if (server.hasArg("hmask")) {
+        uint32_t mask = strtoul(server.arg("hmask").c_str(), nullptr, 10);
+        uint32_t all = (1UL << faceCount) - 1;
+        if ((mask & all) != all) { st.hiddenMask = mask & all; facePrefsDirty = true; }
+      }
+      if (server.hasArg("plan")) plan.setItems(server.arg("plan").c_str());
+      if (server.hasArg("sched")) plan.setSlots(server.arg("sched").c_str(), faceCount);
       if (server.hasArg("fidx")) {
         int fi = server.arg("fidx").toInt();
         if (fi >= 0 && fi < faceCount) {
@@ -658,6 +768,13 @@ struct Hub {
       server.setContentLength(240 * 240 * 2);
       server.send(200, "application/octet-stream", "");
       WiFiClient client = server.client();
+      if (canvas.hasClip) {
+        File f = LittleFS.open("/canvas.bin", "r");
+        uint8_t part[1024];
+        for (int n; f && (n = f.read(part, sizeof part)) > 0;)
+          if (client.write(part, n) != size_t(n)) break;
+        return;
+      }
       const uint8_t* ptr = reinterpret_cast<const uint8_t*>(canvas.frame);
       size_t left = 240 * 240 * 2;
       while (left > 0 && client.connected()) {
@@ -673,7 +790,9 @@ struct Hub {
     server.on("/api/canvas", HTTP_POST,
       [this]() {
         lastActivity = millis();
-        if (!uploadOk) {
+        if (!keepUpload("/canvas.bin")) {
+          restore();
+          dirty = true;
           server.send(400, "application/json", "{\"ok\":false}");
           return;
         }
@@ -691,14 +810,15 @@ struct Hub {
         if (up.status == UPLOAD_FILE_START) {
           lastActivity = millis();
           uploadBytes = 0;
-          uploadOk = ensureFrame();
-          if (uploadOk && fsReady) {
-            uploadFile = LittleFS.open("/canvas.bin", "w");
+          uploadOk = fsReady && ensureFrame();
+          if (uploadOk) {
+            uploadFile = LittleFS.open(partFile, "w");
+            if (!uploadFile) uploadOk = false;
           }
         } else if (up.status == UPLOAD_FILE_WRITE) {
           if (uploadOk && uploadBytes + up.currentSize <= 240 * 240 * 2) {
             memcpy(reinterpret_cast<uint8_t*>(canvas.frame) + uploadBytes, up.buf, up.currentSize);
-            if (uploadFile) uploadFile.write(up.buf, up.currentSize);
+            if (uploadFile.write(up.buf, up.currentSize) != up.currentSize) uploadOk = false;
             uploadBytes += up.currentSize;
           } else {
             uploadOk = false;
@@ -709,6 +829,9 @@ struct Hub {
         } else if (up.status == UPLOAD_FILE_ABORTED) {
           if (uploadFile) uploadFile.close();
           uploadOk = false;
+          keepUpload("/canvas.bin");
+          restore();
+          dirty = true;
         }
       }
     );
@@ -717,7 +840,10 @@ struct Hub {
     server.on("/api/clip", HTTP_POST,
       [this]() {
         lastActivity = millis();
-        if (!uploadOk || !loadClip()) {
+        // LittleFS cannot replace an open file
+        if (clipFile) clipFile.close();
+        bool kept = keepUpload("/clip.kdn");
+        if (!loadClip() || !kept) {
           server.send(400, "application/json", "{\"ok\":false}");
           return;
         }
@@ -732,10 +858,17 @@ struct Hub {
         if (up.status == UPLOAD_FILE_START) {
           lastActivity = millis();
           uploadBytes = 0;
-          closeClip();
           uploadOk = fsReady;
           if (uploadOk) {
-            uploadFile = LittleFS.open("/clip.kdn", "w");
+            // Two long clips do not fit. Then the old one must go first.
+            size_t need = size_t(server.arg("size").toInt()) + 16384;
+            LittleFS.remove(partFile);
+            if (LittleFS.totalBytes() - LittleFS.usedBytes() < need) {
+              closeClip();
+              LittleFS.remove("/clip.kdn");
+              dirty = true;
+            }
+            uploadFile = LittleFS.open(partFile, "w");
             if (!uploadFile) uploadOk = false;
           }
         } else if (up.status == UPLOAD_FILE_WRITE) {
@@ -749,6 +882,7 @@ struct Hub {
         } else if (up.status == UPLOAD_FILE_ABORTED) {
           if (uploadFile) uploadFile.close();
           uploadOk = false;
+          keepUpload("/clip.kdn");
         }
       }
     );
@@ -759,7 +893,8 @@ struct Hub {
         lastActivity = millis();
         server.sendHeader("Connection", "close");
         constexpr size_t bytes = CanvasState::brandW * CanvasState::brandH * 2;
-        if (!uploadOk || uploadBytes != bytes) {
+        if (uploadBytes != bytes) uploadOk = false;
+        if (!keepUpload("/brand.bin") || !loadBrand()) {
           server.send(400, "application/json", "{\"ok\":false}");
           return;
         }
@@ -773,12 +908,14 @@ struct Hub {
         if (up.status == UPLOAD_FILE_START) {
           lastActivity = millis();
           uploadBytes = 0;
-          uploadOk = true;
-          if (fsReady) uploadFile = LittleFS.open("/brand.bin", "w");
+          uploadOk = fsReady;
+          if (uploadOk) {
+            uploadFile = LittleFS.open(partFile, "w");
+            if (!uploadFile) uploadOk = false;
+          }
         } else if (up.status == UPLOAD_FILE_WRITE) {
           if (uploadOk && uploadBytes + up.currentSize <= bytes) {
-            memcpy(reinterpret_cast<uint8_t*>(canvas.brandSprite) + uploadBytes, up.buf, up.currentSize);
-            if (uploadFile) uploadFile.write(up.buf, up.currentSize);
+            if (uploadFile.write(up.buf, up.currentSize) != up.currentSize) uploadOk = false;
             uploadBytes += up.currentSize;
           } else {
             uploadOk = false;
@@ -791,6 +928,11 @@ struct Hub {
         }
       }
     );
+
+    server.on("/api/brand", HTTP_GET, [this]() {
+      if (!canvas.hasBrandSprite) { server.send(204, "text/plain", ""); return; }
+      server.send_P(200, "application/octet-stream", reinterpret_cast<const char*>(canvas.brandSprite), sizeof canvas.brandSprite);
+    });
 
     server.on("/api/canvas", HTTP_DELETE, [this]() {
       lastActivity = millis();
@@ -826,6 +968,7 @@ struct Hub {
         isAP = false;
         MDNS.begin("kadran");
         view.mode = HubView::Home;
+        lastLink = now;
         snprintf(view.ip, sizeof view.ip, "%s", WiFi.localIP().toString().c_str());
         lastActivity = now;
         dirty = true;
@@ -839,6 +982,18 @@ struct Hub {
     if (!isAP && resting == st.motion) {
       resting = !st.motion;
       WiFi.setSleep(resting);
+    }
+    // If the Wi-Fi goes away and does not come back by itself, join again
+    if (!isAP) {
+      if (WiFi.status() == WL_CONNECTED) {
+        lastLink = now;
+        String ip = WiFi.localIP().toString();
+        if (ip != view.ip) { snprintf(view.ip, sizeof view.ip, "%s", ip.c_str()); if (showInfo) dirty = true; }
+      } else if (now - lastLink >= 8000) {
+        lastLink = now;
+        WiFi.disconnect();
+        WiFi.begin(boundSync->net.name, boundSync->net.key);
+      }
     }
     if (isAP) {
       dns.processNextRequest();

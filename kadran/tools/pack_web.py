@@ -1,13 +1,21 @@
 #!/usr/bin/env python3
 """Gzip web/index.html into src/WebApp.h for embedding in ESP32 flash."""
+import base64
 import gzip
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "web" / "index.html"
 DST = ROOT / "src" / "WebApp.h"
 
-raw = SRC.read_bytes()
+# The page must work without the internet, so the letters go inside it
+page = SRC.read_text(encoding="utf-8")
+font = base64.b64encode((ROOT / "web" / "jersey10.woff2").read_bytes()).decode()
+page = page.replace("url(jersey10.woff2)", f"url(data:font/woff2;base64,{font})")
+# The phone keeps faces.wasm until this mark changes
+page = page.replace("?v=FACES", "?v=" + re.search(r"// Faces: (\w+)", (ROOT / "src" / "WebFaces.h").read_text()).group(1))
+raw = page.encode("utf-8")
 gz = gzip.compress(raw, compresslevel=9, mtime=0)
 
 lines = [

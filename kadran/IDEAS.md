@@ -11,7 +11,6 @@ A parking lot for ideas we brainstormed for future iterations of `kadran` (Seeed
 * **BLE Current Time Service (CTS):** Sync time and timezone automatically over Bluetooth when away from Wi-Fi or USB.
 * **Now Playing & Media Controls:** Display current track/artist (Apple Media Service on iOS or MediaSession on Android), with `Tap` to play/pause and `DoubleTap` to skip.
 * **Phone Automations (iOS Shortcuts / Android Tasker):** Automatically switch faces or modes (e.g., switch to a dim face when Sleep Focus activates, or trigger a Pomodoro timer).
-* **QR Code on Hub Screen:** Render a scannable Wi-Fi / URL QR code directly on the 240×240 screen when `HUB` starts.
 
 ---
 

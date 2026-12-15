@@ -16,7 +16,8 @@ These checks catch errors such as invalid arithmetic.
 Install Adafruit GFX as shown in the [project guide](../README.md).
 
 Run `bash tests/test.sh`. Look for `Clock tests passed.`
-The tests check button presses, dates, saved settings, and retry times.
+The tests check button presses, dates, saved settings, reminders, and retry times.
+They also check that the phone has the newest faces. If not, run `python3 tools/pack_faces.py`.
 They also draw each face in memory. Check the actual screen and Wi-Fi on the board.
 
 The script looks for the GFX library in `~/Arduino/libraries/Adafruit_GFX_Library`.

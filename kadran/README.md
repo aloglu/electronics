@@ -56,11 +56,12 @@ Keep VCC away from the 5 V pin. Connect USB last.
 Open a terminal in this folder. Close any serial monitor.
 Run the commands below one at a time. Use the port from the first command.
 Upload only if the build succeeds. Upload replaces the program on the board.
+`PSRAM=opi` switches on the extra memory of the board. The Hub needs it.
 
 ```bash
 arduino-cli board list
-arduino-cli compile -b esp32:esp32:XIAO_ESP32S3 .
-arduino-cli upload -p /dev/ttyACM0 -b esp32:esp32:XIAO_ESP32S3 .
+arduino-cli compile -b esp32:esp32:XIAO_ESP32S3:PSRAM=opi .
+arduino-cli upload -p /dev/ttyACM0 -b esp32:esp32:XIAO_ESP32S3:PSRAM=opi .
 ```
 
 Wait for the clock face to appear. Run `python3 sync.py` to copy the computer's time
@@ -104,7 +105,7 @@ With SAVER on:
 
 SAVER does not turn the screen off. The light of the screen stays on all the time.
 
-## Phone Hub & Touch Canvas
+## Phone Hub
 
 Hold on **HUB** inside **SETUP** to start the phone web app. The radio stays off during normal use. The Hub stops after 10 minutes with no use, or 3 minutes with SAVER on.
 
@@ -112,9 +113,38 @@ Tap to see the clock while the Hub runs. A small amber light at the bottom, or a
 
 - **At home:** If Wi-Fi is configured, kadran joins your network. Scan the code on the screen with your phone, or open `http://kadran.local`. The screen also shows the IP address. Your phone must be on the same network.
 - **Portable / away from home:** If no Wi-Fi is saved or reachable after 7 seconds, kadran opens a direct `KADRAN-HUB` hotspot with no password. Scan the first code to join it. The screen then shows a second code that opens the Hub (`http://192.168.4.1`).
-- **Studio:** Draw live on the 240×240 circular canvas (pen, marker, neon, spray, pixel, fill, eraser, 4×/8× symmetry), import photos, animated GIFs, or short videos, toggle the optional digital clock overlay, and save directly to the watch's flash (`CUSTOM` face).
-- **Faces & Desk:** Switch watch faces, sync your phone's time and timezone, send short ping notes, or start a radial bezel timer.
-- **Editing the web UI:** Edit `web/index.html` (which also works standalone in any browser in Demo Mode) and run `python3 tools/pack_web.py` before compiling.
+The top of the page shows what the watch shows. The four tabs change it:
+
+- **Faces:** Choose a face, its color and its options. Edit the text on the faces that have some. You can also hide a face from the button, or choose the face that shows when the watch gets power.
+- **Draw:** Draw on the `CUSTOM` face with your finger. You can add a photo, a GIF, a short video or emoji, and a small clock on top.
+- **Day:** Send a note, start a timer, set reminders, and choose faces for times of the day.
+- **Watch:** Change the settings of the watch, the time, the city and the Wi-Fi. You can also save a safe copy or stop the Hub.
+
+If the link stops, the page tells you and keeps your changes. It sends them when the watch answers again. Keep the page open until it shows **Connected**.
+
+### Reminders and faces through the day
+
+The watch keeps both and uses them without the phone. The Hub can be off.
+The watch must know the time. After a restart, it waits until Wi-Fi, USB or the Hub sets the time.
+
+- You can save 12 reminders. Each one has a time, its days and up to 40 letters. Emoji do not show in reminders.
+- A reminder shows for 10 seconds, then the clock shows for 5 seconds. This repeats for 10 minutes. Tap the button to stop it.
+- You can save 8 times for faces. Each one can also turn SAVER on or off. You can still change the face with the button. Your choice stays until the next time in the list.
+- After a restart, the face for that time of day replaces the face from **Start with this face**.
+
+### Safe copy
+
+**Save a copy** puts your settings, reminders and drawing in a file on the phone. **Put back** loads them again.
+The file does not hold the Wi-Fi password or clips.
+
+### Change the page
+
+Edit `web/index.html`, then run `python3 tools/pack_web.py` before you compile.
+To see the page without a watch, run `python3 tools/hub_demo.py` and open `http://localhost:8000/?demo`.
+
+The page draws the faces with the same code as the watch. After you change a face, run
+`python3 tools/pack_faces.py` and then `python3 tools/pack_web.py`.
+The first tool needs the Zig compiler. You can install it with `pip install ziglang`.
 
 ## Sunrise, sunset and moon
 
@@ -130,7 +160,7 @@ from any map app. North and east are positive numbers. For example:
 python3 sync.py --location 41.01,28.98
 ```
 
-You can also use **SKY & LOCATION** on the Hub Desk page.
+You can also choose a city on the **Watch** tab of the Hub.
 Run `python3 sync.py --no-location` to remove the location.
 Sync the time zone first, because the clock shows the sun times in local time.
 
@@ -144,15 +174,14 @@ Run `python3 sync.py --wifi` in a private terminal. Enter your 2.4 GHz network n
 and password when the tool asks. The board saves the password without encryption.
 Use a board you control. Keep the password out of the source files.
 
-You can also save the network on the Hub Desk page.
+You can also save the network on the **Watch** tab of the Hub.
 
 The clock gets the time from pool.ntp.org, then turns the radio off. It checks again after six hours,
 or after a day with SAVER on. If it cannot get the time, it tries again after 5 minutes,
 then waits longer each time, up to one hour. It does not check while the Hub runs.
 Open SETUP and go to CLOCK. The small line shows NETWORK TIME after a successful check.
 
-**TIME SYNC** on the Hub Desk page turns this off and keeps the details for later.
-It also shows if the last check worked.
+**Time Sync** on the **Watch** tab of the Hub turns this off and keeps the details for later.
 Run `python3 sync.py --forget` to remove them from the settings.
 This does not securely erase the board's memory.
 

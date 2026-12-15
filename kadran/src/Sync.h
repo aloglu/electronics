@@ -3,6 +3,7 @@
 #include "Clock.h"
 #include "Sky.h"
 #include "Circuits.h"
+#include "Plan.h"
 #include <Preferences.h>
 #include <WiFi.h>
 #include <esp_netif_sntp.h>
@@ -30,6 +31,8 @@ struct Sync {
     return tv.tv_sec*1000000LL+tv.tv_usec-esp_timer_get_time();
   }
   bool configured()const{return net.name[0]!=0;}
+  // After a start, the clock has only the time of the build until something sets it
+  bool known()const{return strcmp(source,"BUILD TIME")!=0;}
   void begin(State& st,int count){
     // Keep the original settings key and USB replies for existing boards.
     available=store.begin("neondeck",false);
@@ -53,6 +56,8 @@ struct Sync {
       Circuits::setDate(circuits.from,store.getString("tcfrom",circuits.from).c_str());
       const char* keys[3]={"tcn0","tcn1","tcn2"};
       for(int i=0;i<3;i++){String name=store.getString(keys[i],circuits.names[i]);circuits.setName(i,name.c_str());}
+      if(store.getBytesLength("plan")==sizeof plan.keep)store.getBytes("plan",&plan.keep,sizeof plan.keep);
+      plan.check(count);
       if(store.getBytesLength("net")==sizeof net)store.getBytes("net",&net,sizeof net);
       zone=store.getString("zone","UTC0");
       if(store.isKey("lat") && store.isKey("lon"))sky.place(store.getFloat("lat",0),store.getFloat("lon",0));

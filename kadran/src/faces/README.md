@@ -11,7 +11,9 @@ Compile and upload the whole sketch. Tap the button to see the next face.
 To add a face, copy one file and give the file and its drawing function new names.
 Include the new file in [Faces.h](../Faces.h). Add the new entry at the end of the list.
 This keeps the saved numbers for the other faces. CUSTOM must stay at number 11. The list can hold 24 faces.
-Add its name, themes, and options to `web/index.html`, then run `python3 tools/pack_web.py`.
+Add its name, themes, and options to `web/index.html`.
+After each change to a face, run `python3 tools/pack_faces.py` and then `python3 tools/pack_web.py`.
+The phone then shows the same picture as the clock.
 
 `NixieGlow.h` holds the glow of each Nixie numeral. To change it, edit and run `tools/make_nixie.py`.
 

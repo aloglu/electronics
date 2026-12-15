@@ -3,6 +3,7 @@
 #include <string>
 #include <utility>
 #include "../src/Clock.h"
+#include "../src/Plan.h"
 #include <cassert>
 #include <cstdlib>
 using namespace deck;
@@ -103,6 +104,36 @@ int main(){
   st.handle(Hold,faceCount);assert(st.hub && !st.menu());
   st.handle(Hold,faceCount);st.handle(Hold,faceCount);assert(!st.hub && st.row==Portal);
   st.handle(Tap,faceCount);st.handle(DoubleTap,faceCount);assert(!st.menu() && st.face==0);
+  {
+    // Reminders and faces through the day. 2026-12-14 is a Monday.
+    auto at=[](int d,int h,int m,int s=0){tm v={};v.tm_year=126;v.tm_mon=11;v.tm_mday=d;v.tm_hour=h;v.tm_min=m;v.tm_sec=s;v.tm_isdst=-1;return mktime(&v);};
+    static Plan p;
+    assert(p.setItems("630,62,1,Call\n630,127,1,Water, twice\n640,127,0,Off") && p.keep.count==3);
+    assert(!strcmp(p.keep.item[1].text,"Water, twice") && p.keep.item[0].days==62 && !p.keep.item[2].on);
+    for(const char* bad:{"1440,1,1,x","10,128,1,x","10,1,1,","10,1,x","-1,1,1,x","99999999999,1,1,x"})assert(!p.setItems(bad) && p.keep.count==3);
+    assert(!p.step(at(14,10,30),false,0) && !p.due);             // the time is not known
+    p.step(at(14,10,29,59),true,1000);assert(!p.due && !p.show(1000));
+    p.step(at(14,10,30),true,2000);assert(p.due==3);
+    assert(!strcmp(p.show(2000),"Call") && !p.show(16999) && !strcmp(p.show(17000),"Call"));
+    p.dismiss(18000);assert(!strcmp(p.show(18000),"Water, twice"));
+    p.dismiss(19000);assert(!p.due && !p.show(40000));
+    p.step(at(14,10,29,58),true,20000);p.step(at(14,10,30,1),true,21000);assert(!p.due);  // network time moved it back
+    p.step(at(14,10,40),true,30000);assert(!p.due);
+    p.step(at(19,10,28),true,0xffffff00U);p.step(at(19,10,31),true,0xffffff00U);assert(p.due==2);  // Saturday, after a short pause
+    p.step(at(19,10,32),true,0xffffff00U+Plan::showFor);assert(!p.due);
+    assert(p.setSlots("1;420,0,2;1080,13,0;1380,7,1",faceCount));
+    for(const char* bad:{"2","1;420,18,0","1;420,1,3","1;420,1","1,420","1;1440,1,0"})assert(!p.setSlots(bad,faceCount) && p.keep.slots==3);
+    const Slot* s=p.step(at(19,10,32),true,0);assert(s && s->face==0 && s->saver==2);
+    assert(!p.step(at(19,10,33),true,0) && p.setSlots("1;420,0,2;1080,13,0;1380,7,1",faceCount) && !p.step(at(19,10,34),true,0));
+    assert(!p.step(at(19,17,59),true,0));
+    s=p.step(at(19,18,0),true,0);assert(s && s->face==13);
+    s=p.step(at(20,3,0),true,0);assert(s && s->face==7 && s->saver==1);  // after midnight
+    assert(p.setSlots("1;420,5,0",faceCount));
+    s=p.step(at(20,3,1),true,0);assert(s && s->face==5);
+    assert(!p.step(at(20,6,59),true,0));s=p.step(at(20,7,0),true,0);assert(s && s->face==5);  // once each day
+    assert(p.setSlots("0;420,5,0",faceCount) && !p.step(at(20,7,1),true,0));
+    p.keep.count=200;p.check(faceCount);assert(!p.keep.count && !p.keep.slots);
+  }
   // An empty dial label stays empty, so the Hub can remove the text
   tm plain={};plain.tm_mday=1;
   assert(Moment(plain,0,false,true,0,0,"IST","").brand[0]==0);

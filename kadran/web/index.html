@@ -1,837 +1,140 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#F2EDE3">
-<title>KADRAN HUB</title>
+<html lang="en"><head><meta charset="utf-8"><title>Kadran Hub</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
-:root{
-  --paper:#F2EDE3;
-  --tray:#E6DFD1;
-  --card:#FAF7F0;
-  --field-bg:#FFFFFF;
-  --ink:#191816;
-  --border:#191816;
-  --shadow-c:#191816;
-  --dot:rgba(25,24,22,.14);
-  --dash:rgba(25,24,22,.22);
-  --muted:#6E685D;
-  --red:#DF4523;
-  --blue:#1C4FD6;
-  --yellow:#E8B828;
-  --green:#1E7E53;
-  --bezel:#23211E;
-  --shadow:3px 3px 0 var(--shadow-c);
-  --shadow-sm:2px 2px 0 var(--shadow-c);
-}
-[data-theme="dark"]{
-  --paper:#171614;
-  --tray:#211F1C;
-  --card:#2A2723;
-  --field-bg:#1A1816;
-  --ink:#EFE9DC;
-  --border:#CFC7B6;
-  --shadow-c:#080807;
-  --dot:rgba(239,233,220,.10);
-  --dash:rgba(239,233,220,.20);
-  --muted:#A79F90;
-  --red:#EB5230;
-  --blue:#386BF2;
-  --yellow:#E8B828;
-  --green:#269B66;
-  --bezel:#34312C;
-}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-html,body{
-  margin:0;padding:0;
-  background-color:var(--paper);
-  background-image:radial-gradient(var(--dot) 1px,transparent 1px);
-  background-size:16px 16px;
-  color:var(--ink);
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  touch-action:pan-y;
-  user-select:none;
-  -webkit-user-select:none;
-  -webkit-touch-callout:none;
-}
-input,textarea{
-  user-select:text;
-  -webkit-user-select:text;
-}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;}
-.app{
-  max-width:460px;
-  margin:0 auto;
-  padding:12px 12px calc(28px + env(safe-area-inset-bottom));
-  overflow-x:clip;
-}
-
-/* Header faceplate */
-.hdr{
-  display:flex;align-items:center;justify-content:space-between;
-  background:var(--card);
-  border:2px solid var(--border);
-  box-shadow:var(--shadow);
-  padding:10px 12px;
-  margin-bottom:14px;
-  gap:8px;
-}
-.hdr-right{display:flex;align-items:center;gap:6px;}
-.brand{display:flex;align-items:baseline;gap:8px;}
-.brand h1{margin:0;font-size:18px;font-weight:900;letter-spacing:.12em;}
-.spec{font-size:10px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;}
-.led-pill{
-  display:inline-flex;align-items:center;gap:6px;
-  padding:4px 8px;
-  border:2px solid var(--border);
-  background:var(--tray);
-  font-size:11px;font-weight:800;letter-spacing:.06em;
-}
-.led{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--border);background:var(--yellow);}
-.led.on{background:var(--green);}
-.led.live{background:var(--red);animation:pulse 1s infinite;}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
-
-/* Tactile buttons */
-.btn{
-  appearance:none;border:2px solid var(--border);
-  background:var(--card);color:var(--ink);
-  font-weight:800;font-size:12px;letter-spacing:.05em;text-transform:uppercase;
-  padding:9px 11px;cursor:pointer;
-  box-shadow:var(--shadow-sm);
-  transition:transform .06s,box-shadow .06s,background .08s;
-  display:inline-flex;align-items:center;justify-content:center;gap:5px;
-  white-space:nowrap;
-  user-select:none;
-}
-.btn:active,.btn.pressed{transform:translate(2px,2px);box-shadow:0 0 0 var(--shadow-c);}
-.btn.primary{background:var(--red);color:#FFF;}
-.btn.active{background:var(--blue);color:#FFF;}
-.btn.yellow{background:var(--yellow);color:#191816;}
-.btn.dark{background:var(--ink);color:var(--paper);}
-.btn.sm{padding:6px 8px;font-size:11px;}
-.btn-close{width:34px;height:34px;padding:0;flex-shrink:0;}
-.btn-close svg{width:16px;height:16px;display:block;}
-.btn:disabled{opacity:.45;pointer-events:none;}
-
-/* Panels */
-.panel{
-  background:var(--card);
-  border:2px solid var(--border);
-  box-shadow:var(--shadow);
-  padding:12px;
-  margin-bottom:12px;
-}
-.panel-hdr{
-  display:flex;align-items:center;justify-content:space-between;
-  margin-bottom:10px;
-  padding-bottom:6px;
-  border-bottom:2px solid var(--border);
-}
-.panel-title{font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;}
-
-/* Views */
-.view{display:none;}
-.view.show{display:block;}
-
-/* Watch bezel & circular canvas */
-.bezel-wrap{
-  display:flex;flex-direction:column;align-items:center;
-  margin:2px 0 12px;
-}
-.bezel{
-  position:relative;
-  width:276px;height:276px;
-  border-radius:50%;
-  background:var(--bezel);
-  border:3px solid var(--border);
-  box-shadow:5px 5px 0 var(--shadow-c);
-  display:flex;align-items:center;justify-content:center;
-}
-/* Hardware crown button on right side */
-.bezel::after{
-  content:"";position:absolute;right:-11px;top:50%;transform:translateY(-50%);
-  width:10px;height:36px;border-radius:0 4px 4px 0;
-  background:var(--red);border:2px solid var(--border);border-left:none;
-  box-shadow:2px 2px 0 var(--shadow-c);
-}
-.ticks{
-  position:absolute;inset:5px;border-radius:50%;
-  background:repeating-conic-gradient(from -1deg,rgba(242,237,227,.45) 0deg 2deg,transparent 2deg 30deg);
-  -webkit-mask:radial-gradient(circle,transparent 121px,#000 122px);
-  mask:radial-gradient(circle,transparent 121px,#000 122px);
-  pointer-events:none;
-}
-.screen-hole{
-  position:relative;
-  width:240px;height:240px;
-  border-radius:50%;
-  overflow:hidden;
-  background:#000;
-  border:2px solid #000;
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);
-}
-#pad{
-  display:block;width:240px;height:240px;
-  touch-action:none;cursor:crosshair;
-  image-rendering:pixelated;
-}
-.clock-preview{
-  position:absolute;left:50%;transform:translateX(-50%);
-  padding:2px 10px;
-  background:rgba(8,10,16,.88);
-  border:2px solid #FDBA45;
-  color:#FFF;font-size:15px;font-weight:900;letter-spacing:.12em;
-  pointer-events:none;display:none;
-}
-.clock-preview.bottom{display:block;bottom:28px;}
-.clock-preview.top{display:block;top:28px;}
-
-/* Studio controls */
-.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center;}
-.row.spread{justify-content:space-between;}
-.row.stretch > *{flex:1;}
-
-.tools{
-  display:grid;grid-template-columns:repeat(4,1fr);gap:6px;
-  margin-bottom:10px;
-}
-/* Emoji tray */
-.emoji-tray{
-  display:none;
-  background:var(--tray);border:2px solid var(--border);
-  padding:8px;margin-bottom:10px;
-}
-.emoji-tray.show{display:block;}
-.emoji-grid{
-  display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;
-  margin-bottom:8px;
-}
-.emoji-btn{
-  appearance:none;border:2px solid transparent;background:var(--card);
-  font-size:18px;line-height:1;padding:6px 0;cursor:pointer;
-  display:flex;align-items:center;justify-content:center;
-}
-.emoji-btn.active{border-color:var(--blue);background:var(--yellow);}
-.emoji-input{
-  width:78px;text-align:center;font-size:18px;padding:5px 6px;
-  border:2px solid var(--border);background:var(--field-bg);color:var(--ink);
-}
-.swatches{
-  display:grid;grid-template-columns:repeat(7,1fr);gap:6px;
-  margin:10px 0;
-}
-.swatch{
-  height:30px;border:2px solid var(--border);cursor:pointer;
-  box-shadow:1px 1px 0 var(--shadow-c);position:relative;
-}
-.swatch.active{outline:2px solid var(--blue);outline-offset:1px;transform:translate(-1px,-1px);}
-.swatch-pick{
-  padding:0;background:conic-gradient(#DF4523,#E8B828,#1E7E53,#1C4FD6,#C026D3,#DF4523);
-  overflow:hidden;
-}
-.swatch-pick input{opacity:0;width:100%;height:100%;cursor:pointer;}
-
-.slider-row{
-  display:flex;align-items:center;gap:10px;
-  background:var(--tray);border:2px solid var(--border);
-  padding:7px 10px;margin-bottom:10px;
-}
-.slider-row input[type=range]{flex:1;accent-color:var(--red);touch-action:none;height:28px;margin:0;}
-.dot-preview{
-  width:28px;height:28px;border-radius:50%;
-  background:#111;border:1.5px solid var(--border);
-  display:flex;align-items:center;justify-content:center;
-}
-.dot-preview span{border-radius:50%;background:#FFF;display:block;}
-
-.seg{
-  display:flex;border:2px solid var(--border);background:var(--tray);overflow:hidden;
-}
-.seg.many{flex-wrap:wrap;}
-.seg.many button{flex:1 0 30%;border-bottom:2px solid var(--border);}
-.seg button{
-  flex:1;border:none;border-right:2px solid var(--border);
-  background:transparent;color:var(--ink);
-  font-weight:800;font-size:11px;letter-spacing:.05em;
-  padding:7px 4px;cursor:pointer;text-transform:uppercase;
-}
-.seg button:last-child{border-right:none;}
-.seg button:disabled{opacity:.4;}
-.seg button.active{background:var(--ink);color:var(--paper);}
-
-/* Faces grid */
-.face-grid{
-  display:grid;grid-template-columns:repeat(2,1fr);gap:10px;
-}
-.face-card{
-  background:var(--card);border:2px solid var(--border);color:var(--ink);
-  box-shadow:var(--shadow-sm);padding:12px 8px;
-  display:flex;flex-direction:column;align-items:center;gap:8px;
-  cursor:pointer;transition:transform .06s,box-shadow .06s;
-}
-.face-card:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--shadow-c);}
-.face-card.active{background:var(--yellow);color:#191816;}
-.mini-dial{
-  width:64px;height:64px;border-radius:50%;
-  border:2.5px solid var(--border);
-  display:flex;align-items:center;justify-content:center;
-  font-size:11px;font-weight:900;letter-spacing:.06em;
-  position:relative;overflow:hidden;
-}
-/* CUSTOM is the user's own face, so its card has a paint ring and a folded corner */
-.face-card.yours{position:relative;}
-.face-card.yours::after{
-  content:"";position:absolute;top:0;right:0;
-  border-style:solid;border-width:0 24px 24px 0;
-  border-color:transparent var(--blue) transparent transparent;
-}
-.paint-ring{
-  width:64px;height:64px;border-radius:50%;padding:5px;
-  background:conic-gradient(var(--red) 0 25%,var(--yellow) 0 50%,var(--green) 0 75%,var(--blue) 0);
-}
-.face-card.active .paint-ring{box-shadow:0 0 0 2px #191816;}
-.paint-ring span{
-  width:100%;height:100%;border-radius:50%;
-  border:2.5px solid var(--border);background:#191816;color:#FAF7F0;
-  display:flex;align-items:center;justify-content:center;
-}
-.face-name{font-size:11px;font-weight:900;letter-spacing:.08em;text-align:center;}
-
-/* Inputs (16px prevents iOS Safari auto-zoom on focus) */
-.field{
-  width:100%;padding:9px 10px;
-  border:2px solid var(--border);background:var(--field-bg);color:var(--ink);
-  font-size:16px;font-weight:600;outline:none;border-radius:0;
-}
-.field:focus{border-color:var(--blue);}
-.switch-row{
-  display:flex;align-items:center;justify-content:space-between;gap:10px;
-  padding:9px 0;border-bottom:1.5px dashed var(--dash);
-}
-.switch-row > div:first-child{min-width:0;}
-.switch-row:last-child{border-bottom:none;padding-bottom:0;}
-.switch-label{font-size:12px;font-weight:800;letter-spacing:.04em;}
-.switch-sub{font-size:11px;color:var(--muted);}
-
-/* Sticky tactile tab bar (no fixed-bottom mobile browser jump) */
-.tabbar{
-  position:sticky;top:0;
-  background:var(--paper);
-  padding:6px 0 10px;
-  margin-bottom:6px;
-  z-index:20;
-}
-.tabbar-inner{
-  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
-}
-.tabbar .btn{padding:10px 6px;font-size:12px;}
-
-/* Modal for Photo / GIF / Video / Sticker */
-body.modal-open{overflow:hidden;}
-.modal{
-  position:fixed;inset:0;background:rgba(10,10,9,.78);
-  display:none;align-items:center;justify-content:center;
-  padding:14px;z-index:40;
-}
-.modal.open{display:flex;}
-.modal-box{
-  width:100%;max-width:410px;max-height:88vh;overflow-y:auto;
-  background:var(--paper);border:3px solid var(--border);
-  box-shadow:6px 6px 0 var(--shadow-c);padding:14px;
-}
-.crop-stage{
-  width:240px;height:240px;margin:8px auto 12px;
-  border-radius:50%;overflow:hidden;border:3px solid var(--border);
-  background:#000;position:relative;touch-action:none;cursor:grab;
-}
-.crop-stage canvas{display:block;width:240px;height:240px;}
-
-/* Slide-up Bottom Sheet (Face Customizer) */
-.sheet-backdrop{
-  position:fixed;inset:0;background:rgba(10,10,9,.72);
-  display:flex;align-items:flex-end;justify-content:center;
-  opacity:0;pointer-events:none;
-  transition:opacity .2s ease;
-  z-index:50;
-}
-.sheet-backdrop.open{opacity:1;pointer-events:auto;}
-.sheet-box{
-  width:100%;max-width:460px;max-height:82vh;overflow-y:auto;
-  background:var(--paper);
-  border:3px solid var(--border);border-bottom:none;
-  box-shadow:0 -4px 0 var(--shadow-c);
-  padding:8px 14px calc(22px + env(safe-area-inset-bottom));
-  transform:translateY(100%);
-  transition:transform .24s cubic-bezier(.22,1,.36,1);
-}
-.sheet-backdrop.open .sheet-box{transform:translateY(0);}
-.sheet-box.dragging{transition:none;}
-.sheet-handle{
-  padding:8px 0 10px;cursor:grab;touch-action:none;
-  display:flex;justify-content:center;
-}
-.sheet-handle::before{
-  content:"";width:44px;height:5px;border-radius:3px;
-  background:var(--border);opacity:.55;
-}
-.circuit-label{display:block;font-size:10px;font-weight:800;color:var(--muted);margin:10px 0 5px;}
-.face-badges{
-  display:flex;gap:4px;flex-wrap:nowrap;justify-content:center;align-items:center;
-  min-height:20px;width:100%;overflow:hidden;
-}
-.face-tag{
-  font-size:9px;font-weight:900;letter-spacing:.06em;
-  padding:2px 5px;border:1.5px solid var(--border);
-  background:var(--card);color:var(--ink);
-}
-.face-tag.boot{background:var(--red);color:#FFF;}
-
-/* Toast */
-.toast{
-  position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-80px);
-  background:var(--ink);color:var(--paper);
-  border:2px solid var(--border);padding:8px 14px;
-  font-size:12px;font-weight:800;letter-spacing:.06em;
-  transition:transform .2s;z-index:60;white-space:nowrap;
-  pointer-events:none;
-}
-.toast.show{transform:translateX(-50%) translateY(0);}
-</style>
-</head>
-<body>
-<div class="toast mono" id="toast">READY</div>
-
-<div class="app">
-  <header class="hdr">
-    <div class="brand">
-      <h1>KADRAN</h1>
-      <span class="spec mono">240×240</span>
+@font-face{font-family:"Jersey 10";src:url(jersey10.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light dark;--g:#8ff2a0;--on:#111;--tray:light-dark(#fff,#17171a);--ink:light-dark(#141416,#f4f2ec);--soft:light-dark(#5d5d66,#a9a8b0);--fill:light-dark(#eeeef1,#26262b);--line:light-dark(#dcdce1,#34343a)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;height:100dvh}
+body{margin:0;background:var(--g);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:background .35s;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.top :focus-visible{outline-color:var(--on)}
+h2{font:600 17px/1.3 system-ui,sans-serif;margin:0}
+p{margin:0}
+.app{height:100%;max-width:480px;margin:auto;display:flex;flex-direction:column}
+.top{color:var(--on);padding:max(10px,env(safe-area-inset-top)) 16px 14px;flex:none;transition:color .35s}
+.bar{display:flex;justify-content:space-between;align-items:center;min-height:36px}
+.bar b{font:400 26px/1 "Jersey 10",monospace}
+.link{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 4px;font-size:14px;font-weight:600}
+.link i{width:10px;height:10px;border-radius:50%;background:currentColor}
+.link.off i{background:none;border:2px solid currentColor;animation:b 1s steps(2) infinite}
+@keyframes b{50%{opacity:.2}}
+.stage{display:grid;grid-template-columns:44px 1fr 44px;align-items:center}
+.stage>button{height:80px;display:grid;place-items:center}
+.stage svg{width:26px;height:26px}
+.puck{position:relative;width:264px;height:264px;margin:4px auto 6px;border-radius:50%;background:#1b1b1e;display:grid;place-items:center;box-shadow:inset 0 2px 0 #55555c,inset 0 -3px 0 #060607,0 12px 0 -4px rgba(0,0,0,.2);touch-action:pan-y}
+.puck:before{content:"";position:absolute;right:-9px;top:calc(50% - 20px);width:14px;height:40px;border-radius:0 6px 6px 0;background:#c9352b;box-shadow:inset -2px 0 0 #8d1f18;z-index:-1}
+.puck{z-index:0}
+.puck canvas{width:240px;height:240px;border-radius:50%;display:block;image-rendering:pixelated;background:#000}
+.name{text-align:center;font:400 44px/1 "Jersey 10",monospace}
+.side{display:none}
+.small .stage{grid-template-columns:auto 1fr;gap:16px;padding-top:4px}
+.small .stage>button,.small .name{display:none}
+.small .puck{width:118px;height:118px;margin:0 6px 4px 0}
+.small .puck:before{height:22px;top:calc(50% - 11px);width:11px;right:-7px}
+.small .puck canvas{width:106px;height:106px;image-rendering:auto}
+.small .side{display:block}
+.side b{font:400 32px/1 "Jersey 10",monospace;display:block;margin-bottom:4px}
+.side span{display:block;font-size:14px;font-weight:500}
+.tray{flex:1;overflow-y:auto;background:var(--tray);border-radius:24px 24px 0 0;padding:20px 16px 28px;overscroll-behavior:contain}
+nav{flex:none;display:grid;grid-template-columns:repeat(4,1fr);background:var(--tray);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{min-height:62px;display:grid;place-items:center;align-content:center;gap:4px;font-size:13px;font-weight:600;color:var(--soft)}
+nav button[aria-current=page]{color:var(--ink);box-shadow:inset 0 3px 0 var(--ink)}
+.ic{width:26px;height:26px;fill:currentColor;shape-rendering:crispEdges;flex:none}
+section+section{margin-top:26px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.head>button:not(.sw),.txt{font-weight:600;font-size:15px;min-height:44px;margin:-10px 0;text-decoration:underline;text-underline-offset:3px}
+.sub{font-size:14px;color:var(--soft)}
+.strip{display:flex;align-items:flex-start;gap:2px;overflow-x:auto;margin:0 -16px;padding:4px 16px 6px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.th{flex:none;width:82px;text-align:center;font-size:13px;line-height:1.2;color:var(--soft)}
+.th canvas{width:60px;height:60px;border-radius:50%;display:block;margin:4px auto 7px;background:#000}
+.th[aria-pressed=true]{color:var(--ink);font-weight:600}
+.th[aria-pressed=true] canvas{box-shadow:0 0 0 2px var(--tray),0 0 0 5px var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--fill);border-radius:14px;padding:4px}
+.seg button{flex:1 1 auto;min-height:40px;padding:0 12px;border-radius:10px;font-size:15px;font-weight:500}
+.even button{flex:1 1 0;padding:0 2px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--tray);font-weight:600}
+.row{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row>div{flex:1}
+.row .seg{flex:none}
+.row b{font-weight:600;display:block}
+.sw{flex:none;width:56px;height:34px;border-radius:17px;background:var(--fill);box-shadow:inset 0 0 0 2px var(--soft);position:relative;transition:background .15s}
+.sw:before{content:"";position:absolute;left:6px;top:6px;width:22px;height:22px;border-radius:50%;background:var(--soft);transition:transform .15s}
+.sw[aria-checked=true]{background:var(--ink);box-shadow:none}
+.sw[aria-checked=true]:before{transform:translateX(22px);background:var(--tray)}
+.btn{min-height:48px;padding:0 18px;border-radius:14px;background:var(--fill);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.main{background:var(--ink);color:var(--tray)}
+.btn:disabled{opacity:.4}
+.btns{display:flex;gap:8px;margin-top:12px}.btns>*{flex:1}
+input[type=text],input[type=password],input[type=time],input[type=datetime-local],input[type=number],select{width:100%;min-height:48px;border:2px solid var(--line);border-radius:14px;background:var(--tray);padding:0 14px;font-size:16px}
+input:focus,select:focus{border-color:var(--ink);outline:0}
+label.f{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:10px -16px 0;padding:0 16px;scrollbar-width:none}
+.chips button{flex:none;min-height:44px;padding:0 16px;border-radius:22px;background:var(--fill);font-weight:500}
+.new{font-size:13px;font-weight:600;border:2px solid var(--ink);border-radius:8px;padding:1px 7px;margin-left:8px}
+.day{position:relative;height:52px;border-radius:14px;overflow:hidden;display:flex;margin-bottom:4px}
+.day div{height:100%;position:relative;overflow:hidden;padding:7px 8px;font-size:13px;font-weight:600;white-space:nowrap}
+.day i{position:absolute;top:0;bottom:0;width:3px;background:var(--ink);box-shadow:0 0 0 2px var(--tray)}
+.hours{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);margin-bottom:8px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px}
+.cell{text-align:center;font-size:13px;font-weight:600;position:relative}
+.cell canvas{width:84px;height:84px;border-radius:50%;display:block;margin:0 auto 6px}
+.cell[aria-pressed=false] canvas{opacity:.25}
+.cell[aria-pressed=false]{color:var(--soft)}
+.cell:after{content:"";position:absolute;left:calc(50% + 20px);top:62px;width:24px;height:24px;border-radius:50%;background:var(--ink);border:3px solid var(--tray)}
+.cell[aria-pressed=true]:before{content:"";position:absolute;z-index:1;left:calc(50% + 29px);top:67px;width:6px;height:10px;border:solid var(--tray);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.cell[aria-pressed=false]:after{background:var(--tray);box-shadow:inset 0 0 0 2px var(--soft)}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--fill);border-radius:14px;padding:4px}
+.tools button{min-height:54px;border-radius:10px;display:grid;place-items:center;align-content:center;font-size:13px;gap:2px}
+.tools button[aria-pressed=true]{background:var(--ink);color:var(--tray)}
+.tools .ic{width:20px;height:20px}
+.cols{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:14px 0}
+.cols>*{height:38px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(128,128,128,.5);overflow:hidden;position:relative}
+.cols [aria-pressed=true]{box-shadow:0 0 0 2px var(--tray),0 0 0 5px var(--ink)}
+.cols label{background:conic-gradient(#f44,#fb0,#4c4,#08f,#c3f,#f44)}.cols input{opacity:0;position:absolute;inset:0;width:100%;height:100%}
+input[type=range]{width:100%;accent-color:var(--ink);height:44px;margin:0}
+.draw .name,.draw .stage>button{display:none}.draw .stage{grid-template-columns:1fr}
+.draw .puck{touch-action:none;margin-bottom:0;cursor:crosshair}
+.acts{display:none}.draw .acts{display:flex;justify-content:center;gap:6px;margin-top:8px}
+.acts button{min-height:44px;padding:0 10px;white-space:nowrap;font-weight:600;font-size:15px}.acts button:disabled{opacity:.4}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:5}
+.sheet.open{display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{background:var(--tray);width:100%;max-width:480px;max-height:88%;overflow:auto;border-radius:24px 24px 0 0;padding:20px 16px calc(24px + env(safe-area-inset-bottom))}
+.stage2{width:240px;height:240px;border-radius:50%;margin:6px auto 12px;display:block;background:#000;touch-action:none;cursor:grab;image-rendering:pixelated}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.days button{min-height:44px;border-radius:12px;background:var(--fill);font-weight:600;font-size:14px}
+.days [aria-pressed=true]{background:var(--ink);color:var(--tray)}
+#over{position:fixed;inset:0;background:var(--g);color:var(--on);display:none;place-content:center;text-align:center;padding:32px;gap:12px;z-index:8}
+#over.on{display:grid}#over b{font:400 44px/1 "Jersey 10",monospace}
+#say{position:fixed;width:max-content;left:50%;bottom:84px;transform:translate(-50%,20px);background:var(--ink);color:var(--tray);padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;opacity:0;pointer-events:none;transition:.2s;max-width:calc(100% - 32px);text-align:center;z-index:9}
+#say.on{opacity:1;transform:translate(-50%,0)}
+@media(max-height:700px){.puck{width:220px;height:220px}.puck canvas{width:200px;height:200px}.name{font-size:36px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="bar"><b>kadran</b><button class="link" id="link" aria-live="polite"><i></i><span></span></button></div>
+    <div class="stage">
+      <button id="prev" aria-label="Previous face"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M15 4l-8 8 8 8"/></svg></button>
+      <div class="puck" id="puck"><canvas id="live" width="240" height="240" role="img" aria-label="The screen of the watch"></canvas></div>
+      <button id="next" aria-label="Next face"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M9 4l8 8-8 8"/></svg></button>
+      <div class="side" id="side"></div>
     </div>
-    <div class="hdr-right">
-      <button class="btn sm mono" id="themeBtn" onclick="toggleTheme()" title="Toggle Day/Night theme">NITE</button>
-      <div class="led-pill mono" id="connBadge">
-        <span class="led" id="connLed"></span>
-        <span id="connText">LINKING</span>
-      </div>
-    </div>
+    <div class="name" id="name"></div>
+    <div class="acts"><button id="undo">Undo</button><button id="redo">Redo</button><button id="clear">Clear</button><button id="save">Keep on watch</button></div>
   </header>
-
-  <!-- Sticky Tab Bar -->
-  <nav class="tabbar">
-    <div class="tabbar-inner">
-      <button class="btn active" id="tab-studio" onclick="switchTab('studio')">STUDIO</button>
-      <button class="btn" id="tab-faces" onclick="switchTab('faces')">FACES</button>
-      <button class="btn" id="tab-desk" onclick="switchTab('desk')">DESK</button>
-    </div>
-  </nav>
-
-  <!-- TAB 1: TOUCH CANVAS STUDIO -->
-  <section class="view show" id="view-studio">
-    <div class="bezel-wrap">
-      <div class="bezel">
-        <div class="ticks"></div>
-        <div class="screen-hole">
-          <canvas id="pad" width="240" height="240"></canvas>
-          <div class="clock-preview mono bottom" id="clockPrev">12:34</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="row stretch" style="margin-bottom:10px;">
-      <button class="btn active" id="btnLive" onclick="toggleLive()">● LIVE</button>
-      <button class="btn sm" onclick="undo()" id="btnUndo">UNDO</button>
-      <button class="btn sm" onclick="redo()" id="btnRedo">REDO</button>
-      <button class="btn sm" onclick="clearCanvas()">CLEAR</button>
-    </div>
-
-    <div class="panel">
-      <div class="panel-hdr">
-        <span class="panel-title">BRUSHES &amp; INK</span>
-        <span class="spec mono" id="toolSpec">PEN · 6PX</span>
-      </div>
-
-      <div class="tools" id="toolBar">
-        <button class="btn sm active" data-tool="pen">PEN</button>
-        <button class="btn sm" data-tool="marker">MARKER</button>
-        <button class="btn sm" data-tool="neon">NEON</button>
-        <button class="btn sm" data-tool="spray">SPRAY</button>
-        <button class="btn sm" data-tool="pixel">PIXEL</button>
-        <button class="btn sm" data-tool="fill">FILL</button>
-        <button class="btn sm" data-tool="eraser">ERASE</button>
-        <button class="btn sm" data-tool="emoji">EMOJI</button>
-      </div>
-
-      <div class="emoji-tray" id="emojiTray">
-        <div class="emoji-grid" id="emojiGrid"></div>
-        <div class="row spread" style="gap:6px;">
-          <input class="emoji-input" id="emojiCustom" maxlength="8" value="🔥" placeholder="🔥" oninput="setCustomEmoji(this.value)" title="Type any emoji from your keyboard">
-          <button class="btn sm yellow" style="flex:1;" onclick="openStickerModal()">PLACE / ROTATE</button>
-        </div>
-      </div>
-
-      <div class="slider-row">
-        <span class="mono" style="font-size:11px;font-weight:800;">SIZE</span>
-        <input type="range" id="sizeSlider" min="2" max="32" value="6" oninput="setSize(this.value)">
-        <div class="dot-preview"><span id="sizeDot" style="width:6px;height:6px;"></span></div>
-      </div>
-
-      <div class="row spread" style="margin-bottom:8px;">
-        <span class="mono" style="font-size:11px;font-weight:800;">SYMMETRY</span>
-        <div class="seg" style="width:168px;" id="symSeg">
-          <button class="active" onclick="setSym(1,this)">1×</button>
-          <button onclick="setSym(4,this)">4×</button>
-          <button onclick="setSym(8,this)">8×</button>
-        </div>
-      </div>
-
-      <div class="swatches" id="swatchGrid"></div>
-
-      <div class="row spread" style="margin-top:10px;padding-top:10px;border-top:2px solid var(--border);">
-        <span class="mono" style="font-size:11px;font-weight:800;">CLOCK OVERLAY</span>
-        <div class="seg" style="width:186px;" id="ovSeg">
-          <button onclick="setOverlay(0)">OFF</button>
-          <button class="active" onclick="setOverlay(1)">BOT</button>
-          <button onclick="setOverlay(2)">TOP</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="row stretch">
-      <button class="btn" onclick="openMediaPicker()">MEDIA / GIF</button>
-      <button class="btn primary" id="btnSave" onclick="saveCanvasToWatch()">SAVE TO WATCH</button>
-    </div>
-    <input type="file" id="mediaInput" accept="image/*,video/*" style="display:none" onchange="handleMediaFile(this.files[0]);this.value='';">
-  </section>
-
-  <!-- TAB 2: WATCH FACES -->
-  <section class="view" id="view-faces">
-    <div class="panel">
-      <div class="panel-hdr">
-        <span class="panel-title">WATCH FACES</span>
-        <div class="row" style="gap:6px;">
-          <button class="btn sm active" onclick="openFaceSheet()">TUNE</button>
-          <button class="btn sm yellow" onclick="randomFace()">SHUFFLE</button>
-        </div>
-      </div>
-      <div class="face-grid" id="faceGrid"></div>
-    </div>
-  </section>
-
-  <!-- TAB 3: DESK & SETTINGS -->
-  <section class="view" id="view-desk">
-    <div class="panel">
-      <div class="panel-hdr">
-        <span class="panel-title">WATCH SETTINGS</span>
-        <span class="spec mono" id="timeSource">USB TIME</span>
-      </div>
-      <div class="switch-row">
-        <div>
-          <div class="switch-label">TIME FORMAT</div>
-          <div class="switch-sub">12-hour or 24-hour clock</div>
-        </div>
-        <div class="seg" style="width:116px;">
-          <button id="fmt24" class="active" onclick="postState({twelve:0})">24H</button>
-          <button id="fmt12" onclick="postState({twelve:1})">12H</button>
-        </div>
-      </div>
-      <div class="switch-row">
-        <div>
-          <div class="switch-label">SAVER</div>
-          <div class="switch-sub">Longer battery: no animation, and the Hub stops after 3 quiet minutes, not 10</div>
-        </div>
-        <div class="seg" style="width:116px;">
-          <button id="saverOff" class="active" onclick="postState({motion:1})">OFF</button>
-          <button id="saverOn" onclick="postState({motion:0})">ON</button>
-        </div>
-      </div>
-      <div class="switch-row">
-        <div>
-          <div class="switch-label">ORIENTATION</div>
-          <div class="switch-sub">Rotate screen in 90° steps</div>
-        </div>
-        <div class="seg" style="width:184px;" id="rotSeg">
-          <button class="active" onclick="postState({rotation:0})">0°</button>
-          <button onclick="postState({rotation:1})">90°</button>
-          <button onclick="postState({rotation:2})">180°</button>
-          <button onclick="postState({rotation:3})">270°</button>
-        </div>
-      </div>
-      <div class="switch-row">
-        <div>
-          <div class="switch-label">TIME SYNC</div>
-          <div class="switch-sub" id="syncSub">Gets the time over your Wi-Fi</div>
-        </div>
-        <div class="seg" style="width:116px;">
-          <button id="syncOff" class="active" onclick="postState({wifi:0})">OFF</button>
-          <button id="syncOn" onclick="postState({wifi:1})">ON</button>
-        </div>
-      </div>
-      <div style="margin-top:12px;">
-        <button class="btn dark" style="width:100%;" onclick="syncPhoneTime()">SYNC PHONE TIME &amp; TIMEZONE</button>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-hdr">
-        <span class="panel-title">SKY &amp; LOCATION</span>
-        <span class="spec mono" id="skyReadout">MOON --%</span>
-      </div>
-      <div class="switch-sub" style="margin-bottom:8px;">Sunrise and sunset need your location. The clock calculates them itself, with no internet. Copy the numbers from any map app. North and east are positive.</div>
-      <div class="row" style="margin-bottom:10px;gap:6px;">
-        <input class="field mono" id="latInput" inputmode="decimal" placeholder="Latitude, e.g. 41.01" style="flex:1;min-width:0;">
-        <input class="field mono" id="lonInput" inputmode="decimal" placeholder="Longitude, e.g. 28.98" style="flex:1;min-width:0;">
-      </div>
-      <div class="row stretch">
-        <button class="btn primary" onclick="saveLocation()">SAVE LOCATION</button>
-        <button class="btn" onclick="clearLocation()">CLEAR</button>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-hdr">
-        <span class="panel-title">PING NOTE TO WATCH</span>
-        <span class="spec mono">20S BANNER</span>
-      </div>
-      <div class="row" style="margin-bottom:8px;">
-        <input class="field" id="pingInput" maxlength="40" placeholder="Type a short note...">
-      </div>
-      <div class="row" style="margin-bottom:10px;">
-        <button class="btn sm" onclick="sendPing('COFFEE BREAK')">COFFEE</button>
-        <button class="btn sm" onclick="sendPing('IN A MEETING')">MEETING</button>
-        <button class="btn sm" onclick="sendPing('FOCUS MODE')">FOCUS</button>
-        <button class="btn sm" onclick="sendPing('BE RIGHT BACK')">BRB</button>
-      </div>
-      <div class="row stretch">
-        <button class="btn primary" onclick="sendPing()">SEND PING</button>
-        <button class="btn" onclick="clearPing()">CLEAR</button>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-hdr">
-        <span class="panel-title">POCKET TIMER</span>
-        <span class="spec mono" id="timerReadout">IDLE</span>
-      </div>
-      <div class="row stretch" id="timerPresets" style="margin-bottom:8px;">
-        <button class="btn sm" data-sec="60" onclick="startTimer(60)">1M</button>
-        <button class="btn sm" data-sec="300" onclick="startTimer(300)">5M</button>
-        <button class="btn sm" data-sec="900" onclick="startTimer(900)">15M</button>
-        <button class="btn sm" data-sec="1500" onclick="startTimer(1500)">25M</button>
-      </div>
-      <button class="btn" id="btnStopTimer" style="width:100%;" onclick="startTimer(0)">STOP TIMER</button>
-    </div>
-
-    <div class="panel">
-      <div class="panel-hdr">
-        <span class="panel-title">WI-FI &amp; BATTERY</span>
-        <span class="spec mono" id="netInfo">PORTABLE</span>
-      </div>
-      <div class="mono" id="powerInfo" style="font-size:10px;font-weight:800;color:var(--muted);margin-bottom:8px;"></div>
-      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
-        <input class="field" id="wifiSsid" maxlength="32" placeholder="Home 2.4 GHz Wi-Fi name">
-        <input class="field" id="wifiPass" type="password" maxlength="63" placeholder="Wi-Fi password (8-63 chars)">
-      </div>
-      <div class="row stretch" style="margin-bottom:10px;">
-        <button class="btn" onclick="saveWifi()">SAVE WI-FI</button>
-        <button class="btn" onclick="forgetWifi()">FORGET</button>
-      </div>
-      <button class="btn dark" style="width:100%;" onclick="sleepHub()">SLEEP HUB RADIO (SAVE BATTERY)</button>
-    </div>
-  </section>
+  <main class="tray" id="tray"></main>
+  <nav id="nav"></nav>
 </div>
-
-<!-- Slide-up Face Customizer Sheet -->
-<div class="sheet-backdrop" id="faceSheet" onclick="if(event.target===this)closeFaceSheet()">
-  <div class="sheet-box" id="faceSheetBox">
-    <div class="sheet-handle" id="faceSheetHandle"></div>
-    <div class="panel-hdr" id="faceSheetHdr" style="touch-action:none;">
-      <span class="panel-title" id="fcTitle">CUSTOMIZE FACE</span>
-      <button class="btn btn-close" onclick="closeFaceSheet()" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="square"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
-    </div>
-
-    <div id="fcThemeWrap" style="margin-bottom:10px;">
-      <div class="mono" style="font-size:10px;font-weight:800;color:var(--muted);margin-bottom:5px;" id="fcThemeLabel">THEME</div>
-      <div class="seg" id="fcThemeSeg"></div>
-    </div>
-
-    <div id="fcOptWrap" style="margin-bottom:10px;">
-      <div class="mono" style="font-size:10px;font-weight:800;color:var(--muted);margin-bottom:5px;" id="fcOptLabel">STYLE</div>
-      <div class="seg" id="fcOptSeg"></div>
-    </div>
-
-    <div id="fcOpt2Wrap" style="display:none;margin-bottom:10px;">
-      <div class="mono" style="font-size:10px;font-weight:800;color:var(--muted);margin-bottom:5px;" id="fcOpt2Label">OPTION</div>
-      <div class="seg" id="fcOpt2Seg"></div>
-    </div>
-
-    <div id="fcMetroWrap" style="display:none;margin-bottom:10px;">
-      <div class="mono" style="font-size:10px;font-weight:800;color:var(--muted);margin-bottom:5px;">CITY CODE (UP TO 3 CHARS, EMPTY = NONE)</div>
-      <div class="row" style="gap:6px;">
-        <input class="field mono" id="metroCodeInput" maxlength="3" style="width:96px;text-transform:uppercase;text-align:center;" value="IST">
-        <button class="btn sm primary" onclick="saveMetroCode()">SET CODE</button>
-      </div>
-    </div>
-
-    <div id="fcBrandWrap" style="display:none;margin-bottom:10px;">
-      <div class="mono" style="font-size:10px;font-weight:800;color:var(--muted);margin-bottom:5px;">DIAL LABEL (TEXT OR EMOJI)</div>
-      <div class="row" style="gap:6px;">
-        <input class="field" id="brandInput" maxlength="10" style="flex:1;min-width:0;" value="KADRAN" placeholder="EMPTY = NO LABEL">
-        <button class="btn sm primary" onclick="saveBrandLabel()">SET</button>
-        <button class="btn sm" onclick="resetBrandLabel()">RESET</button>
-      </div>
-    </div>
-
-    <div id="fcCircuitWrap" style="display:none;margin-bottom:10px;">
-      <label class="mono circuit-label" for="tcTo">DESTINATION DATE (EMPTY = ROW OFF)</label>
-      <input class="field mono" type="datetime-local" id="tcTo" min="0001-01-01T00:00" max="9999-12-31T23:59" onchange="saveCircuit('tcto',this)">
-      <label class="mono circuit-label" for="tcFrom">LAST DEPARTED DATE (EMPTY = ROW OFF)</label>
-      <input class="field mono" type="datetime-local" id="tcFrom" min="0001-01-01T00:00" max="9999-12-31T23:59" onchange="saveCircuit('tcfrom',this)">
-      <label class="mono circuit-label" for="tcN0">ROW NAMES (EMPTY = NO NAME)</label>
-      <input class="field mono" id="tcN0" maxlength="18" aria-label="Top row name" onchange="saveCircuit('tcn0',this)">
-      <input class="field mono" id="tcN1" maxlength="18" aria-label="Middle row name" style="margin-top:6px;" onchange="saveCircuit('tcn1',this)">
-      <input class="field mono" id="tcN2" maxlength="18" aria-label="Bottom row name" style="margin-top:6px;" onchange="saveCircuit('tcn2',this)">
-      <button class="btn sm" style="margin-top:8px;" onclick="resetCircuits()">RESET TO THE FILM</button>
-    </div>
-
-    <div class="row stretch" style="margin-top:12px;padding-top:10px;border-top:2px solid var(--border);">
-      <button class="btn sm" id="fcBootBtn" onclick="toggleBootFace()">SET BOOT FACE</button>
-      <button class="btn sm" id="fcHideBtn" onclick="toggleFaceHide()">IN ROTATION</button>
-    </div>
-  </div>
-</div>
-
-<!-- Sticker (Movable / Rotatable Emoji) Modal -->
-<div class="modal" id="stickerModal" onclick="if(event.target===this)closeStickerModal()">
-  <div class="modal-box">
-    <div class="panel-hdr">
-      <span class="panel-title">PLACE EMOJI STICKER</span>
-      <button class="btn btn-close" onclick="closeStickerModal()" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="square"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
-    </div>
-    <div class="crop-stage" id="stickerStage">
-      <canvas id="stickerCanvas" width="240" height="240"></canvas>
-    </div>
-    <div class="slider-row">
-      <span class="mono" style="font-size:11px;font-weight:800;">SIZE</span>
-      <input type="range" id="stkSize" min="24" max="160" value="76" oninput="renderStickerPreview()">
-      <span class="mono" id="stkSizeVal" style="font-size:11px;width:36px;text-align:right;">76</span>
-    </div>
-    <div class="slider-row">
-      <span class="mono" style="font-size:11px;font-weight:800;">ANGLE</span>
-      <input type="range" id="stkAngle" min="-180" max="180" value="0" oninput="renderStickerPreview()">
-      <span class="mono" id="stkAngleVal" style="font-size:11px;width:36px;text-align:right;">0°</span>
-    </div>
-    <div class="row stretch">
-      <button class="btn" onclick="centerSticker()">CENTER</button>
-      <button class="btn primary" onclick="stampStickerToCanvas()">STAMP ON CANVAS</button>
-    </div>
-  </div>
-</div>
-
-<!-- Media Crop & Clip Modal -->
-<div class="modal" id="mediaModal" onclick="if(event.target===this)closeMediaModal()">
-  <div class="modal-box">
-    <div class="panel-hdr">
-      <span class="panel-title" id="mediaTitle">IMPORT MEDIA</span>
-      <button class="btn btn-close" onclick="closeMediaModal()" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="square"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
-    </div>
-    <div class="crop-stage" id="cropStage">
-      <canvas id="cropCanvas" width="240" height="240"></canvas>
-    </div>
-    <div class="slider-row">
-      <span class="mono" style="font-size:11px;font-weight:800;">ZOOM</span>
-      <input type="range" id="mediaZoom" min="100" max="320" value="100" oninput="renderMediaPreview()">
-    </div>
-    <div id="clipControls" style="display:none;margin-bottom:10px;">
-      <div class="slider-row" id="videoStartRow" style="display:none;">
-        <span class="mono" style="font-size:11px;font-weight:800;">START</span>
-        <input type="range" id="vidStart" min="0" max="10" step="0.1" value="0" oninput="seekVideoPreview()">
-        <span class="mono" id="vidStartVal" style="font-size:11px;">0.0s</span>
-      </div>
-      <div class="row spread" style="margin-bottom:8px;">
-        <span class="mono" style="font-size:11px;font-weight:800;">CLIP LENGTH</span>
-        <div class="seg" style="width:168px;" id="durSeg">
-          <button onclick="setClipDur(1.5,this)">1.5S</button>
-          <button class="active" onclick="setClipDur(2.5,this)">2.5S</button>
-          <button onclick="setClipDur(4,this)">4S</button>
-        </div>
-      </div>
-      <div class="row spread">
-        <span class="mono" style="font-size:11px;font-weight:800;">FRAME RATE</span>
-        <div class="seg" style="width:168px;" id="fpsSeg">
-          <button onclick="setClipFps(8,this)">8 FPS</button>
-          <button class="active" onclick="setClipFps(10,this)">10 FPS</button>
-          <button onclick="setClipFps(12,this)">12 FPS</button>
-        </div>
-      </div>
-      <div class="mono" id="clipEstimate" style="font-size:11px;color:var(--muted);margin-top:6px;text-align:right;"></div>
-    </div>
-    <div class="row stretch" id="photoActions">
-      <button class="btn" onclick="stampMediaToCanvas()">STAMP ON CANVAS</button>
-      <button class="btn primary" onclick="sendMediaPhoto()">SEND TO WATCH</button>
-    </div>
-    <div class="row stretch" id="clipActions" style="display:none;">
-      <button class="btn" onclick="stampMediaToCanvas()">STAMP FRAME</button>
-      <button class="btn primary" id="btnUploadClip" onclick="uploadMediaClip()">UPLOAD ANIMATED CLIP</button>
-    </div>
-  </div>
-</div>
-
-<script>
-// Block iOS/Safari pinch-zoom gestures and multi-touch zoom
-document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
-document.addEventListener('gesturechange',e=>e.preventDefault(),{passive:false});
-document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
-
-// Day / Night tactile theme (persisted, respects OS preference on first visit)
-function applyTheme(dark){
-  document.documentElement.dataset.theme=dark?'dark':'light';
-  const btn=document.getElementById('themeBtn');
-  if(btn)btn.textContent=dark?'DAY':'NITE';
-  const meta=document.querySelector('meta[name="theme-color"]');
-  if(meta)meta.content=dark?'#171614':'#F2EDE3';
-}
-function toggleTheme(){
-  const next=document.documentElement.dataset.theme!=='dark';
-  applyTheme(next);
-  try{localStorage.setItem('kadran_theme',next?'dark':'light');}catch(_){}
-}
-(function initTheme(){
-  let saved=null;
-  try{saved=localStorage.getItem('kadran_theme');}catch(_){}
-  const dark=saved?saved==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;
-  applyTheme(dark);
-})();
-
-const SWATCHES=[
-  '#FFFFFF','#000000','#DF4523','#F59E0B','#FACC15','#84CC16',
-  '#10B981','#06B6D4','#3B82F6','#A855F7','#EC4899','#F472B6','#94A3B8'
-];
-const FACE_STYLE=[
-  {bg:'#001808',fg:'#8FF2A0',tag:'>_'},
-  {bg:'#181A20',fg:'#F7F1E1',tag:'12'},
-  {bg:'#001A0A',fg:'#4ADE80',tag:'◎'},
-  {bg:'#141416',fg:'#FECA2C',tag:'IST'},
-  {bg:'#040C1E',fg:'#60A5FA',tag:'○'},
-  {bg:'#060A1E',fg:'#38BDF8',tag:'///'},
-  {bg:'#F7F5EE',fg:'#D82626',tag:'XII'},
-  {bg:'#121210',fg:'#FDBA45',tag:'TEN'},
-  {bg:'#1E0610',fg:'#FF6B2B',tag:'◉'},
-  {bg:'#001406',fg:'#22C55E',tag:'01'},
-  {bg:'#020624',fg:'#FACC15',tag:'ᗧ'},
-  {bg:'#191816',fg:'#E8B828',tag:'ART'},
-  {bg:'#060814',fg:'#FFBE6E',tag:'☀'},
-  {bg:'#140A06',fg:'#FF9628',tag:'21'},
-  {bg:'#02040E',fg:'#96BEFF',tag:'✦'},
-  {bg:'#084670',fg:'#BEFFFA',tag:'~~~'},
-  {bg:'#163232',fg:'#F6F0E0',tag:'/\\/\\'},
-  {bg:'#0A0809',fg:'#40FF48',tag:'1985'}
-];
-
-const PENCIL='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 20l1.2-4.6L16.6 4a1.8 1.8 0 0 1 2.6 0l.8.8a1.8 1.8 0 0 1 0 2.6L8.6 18.8 4 20z"/><path d="M14.5 6.2l3.3 3.3"/></svg>';
-
-// Per-face customization metadata
+<div class="sheet" id="sheet"><div role="dialog" aria-modal="true" id="sheetIn"></div></div>
+<div id="over"></div>
+<div id="say" role="status"></div>
+<script>{
+// What each face lets you change. The names go with the numbers in src/Faces.h.
 const FACE_CFG={
   0:{tLabel:'PHOSPHOR',themes:['GREEN','AMBER','ICE','PAPER'],oLabel:'SCANLINES',opts:['ON','OFF']},
   1:{tLabel:'CHASSIS',themes:['CHARCOAL','CREAM','SILVER','NAVY','FOREST','WALNUT','VERMILION','MUSTARD','BUBBLEGUM','MINT','GRAPE','CONFETTI'],oLabel:'SECONDS',opts:['SHOW','HIDE'],o2Label:'CARDS',opts2:['CLASSIC','SWAPPED'],brand:true},
@@ -851,1139 +154,474 @@ const FACE_CFG={
   16:{tLabel:'PAPER',themes:['STATION','SMOKED','NIGHT','BLUEPRINT'],oLabel:'PAPER SPEED',opts:['SLOW','FAST']},
   17:{oLabel:'SMALL PLATES',opts:['SHOW','HIDE'],o2Label:'HOURLY TIME JUMP',opts2:['ON','OFF'],circuits:true}
 };
+const $=id=>document.getElementById(id),cap=s=>s.charAt(0)+s.slice(1).toLowerCase(),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),p2=n=>String(n).padStart(2,'0');
+const NAMES=['Terminal','Flip clock','Radar','Metro','Orbital','Rain','Swiss rail','Word clock','Lava lamp','Matrix','Arcade','My drawing','Day arc','Nixie','Constellation','Vessel','Seismograph','Time circuits'],MINE=11;
+// Small pictures in the style of SETUP on the watch
+const ART={
+ faces:['....#####....','..##.....##..','.#....#....#.','.#....#....#.','#.....#.....#','#.....#.....#','#.....####..#','#...........#','#...........#','.#.........#.','.#.........#.','..##.....##..','....#####....'],
+ draw:['.........##..','........#..#.','.......#..#.#','......#..#..#','.....#..#..#.','....#..#..#..','...#..#..#...','..#..#..#....','.#.##..#.....','.#..#.#......','#...##.......','#.##.........','##...........'],
+ day:['..##.....##..','..##.....##..','#############','#############','#...........#','#.##.##.##..#','#.##.##.##..#','#...........#','#.##.##.....#','#.##.##.....#','#...........#','#...........#','#############'],
+ watch:['..#...#...#..','..#...#...#..','..#..###..#..','..#..###..#..','..#..###..#..','..#...#...#..','.###..#...#..','.###..#...#..','.###..#..###.','..#...#..###.','..#...#..###.','..#...#...#..','..#...#...#..'],
+ saver:['.............','.............','.............','###########..','#.........#..','#.##.##...###','#.##.##.....#','#.##.##...###','#.........#..','###########..','.............','.............','.............'],
+ rotate:['.......#..##.','....####...##','...#......###','..#......####','.#...........','.#...........','#...........#','...........#.','...........#.','####......#..','###......#...','##...####....','.##..#.......'],
+ wifi:['.............','..#########..','.##.......##.','##..#####..##','...#.....#...','..#.......#..','.....###.....','....#...#....','.............','.....###.....','.....###.....','.....###.....','.............'],
+ pen:['.........##..','........####.','.......####..','......####...','.....####....','....####.....','...####......','..####.......','.####........','.###.........','##...........','.............','.............'],
+ marker:['....#####....','....#####....','....#####....','....#####....','....#####....','...#######...','...#######...','...#######...','....#####....','....####.....','....###......','....##.......','.............'],
+ neon:['......#......','.#....#....#.','..#.......#..','.....###.....','....#####....','....#####....','##..#####..##','....#####....','....#####....','.....###.....','..#.......#..','.#....#....#.','......#......'],
+ spray:['..#....###...','#...#..###...','..#...#####..','#..#..#####..','..#...#...#..','#...#.#...#..','..#...#...#..','......#...#..','......#...#..','......#...#..','......#####..','......#####..','.............'],
+ pixel:['.............','..###........','..###........','..###........','.....###.....','.....###.....','.....###.....','..###...###..','..###...###..','..###...###..','.............','.............','.............'],
+ fill:['.....#.......','....#.#......','....#..##....','...##....##..','..#.......##.','.#........##.','#########.##.','.#######..##.','..#####...##.','...###.......','....#.....##.','..........##.','.............'],
+ erase:['.............','.......###...','......#...##.','.....#......#','....#......#.','...#......#..','..###....#...','.#####..#....','#######.#....','.#####.#.....','..###.#......','...###.......','#############'],
+ stamp:['....#####....','..##.....##..','.#.........#.','.#..#...#..#.','#...#...#...#','#...........#','#...........#','#..#.....#..#','.#..#...#..#.','.#...###...#.','..##.....##..','....#####....','.............']};
+const ic=n=>'<svg class="ic" viewBox="0 0 13 13" aria-hidden="true"><path d="'+ART[n].map((r,y)=>[...r].map((c,x)=>c==='#'?'M'+x+' '+y+'h1v1h-1z':'').join('')).join('')+'"/></svg>';
 
-// The dates and names from the film, for TIME CIRCUITS
-const CIRCUIT_FILM={circuitTo:'1955-11-05T06:00',circuitFrom:'1985-10-26T01:20',circuitNames:['DESTINATION TIME','PRESENT TIME','LAST TIME DEPARTED']};
+const DEMO=/[?&]demo\b/.test(location.search); // tools/hub_demo.py opens the page like this, without a watch
+const ascii=t=>String(t??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[ıŀł]/g,c=>c==='ı'?'i':'l').replace(/[øØ]/g,'o').replace(/ß/g,'ss').replace(/æ/gi,'ae').replace(/œ/gi,'oe').replace(/đ/gi,'d').replace(/[‘’]/g,"'").replace(/[–—]/g,'-').replace(/[^\x20-\x7e]|["\\]/g,'');
+const pause=ms=>new Promise(r=>setTimeout(r,ms)),say=t=>{const e=$('say');e.textContent=t;e.className='on';clearTimeout(say.t);say.t=setTimeout(()=>e.className='',2600)};
 
-let demoMode=false;
-let state={
-  face:0,customFace:11,bootFace:-1,
-  faces:['TERMINAL','FLIP CLOCK','RADAR','METRO','ORBITAL','RAIN','SWISS RAIL','WORD CLOCK','LAVA LAMP','MATRIX','ARCADE','CUSTOM','DAY ARC','NIXIE','CONSTELLATION','VESSEL','SEISMOGRAPH','TIME CIRCUITS'],
-  twelve:false,motion:true,rotation:0,overlay:1,wifiConfigured:false,wifiAuto:false,wifiStatus:'USB',hubMode:'DEMO',ip:'LOCAL',source:'PHONE TIME',
-  timerActive:false,timerRemainingMs:0,timerTotalMs:0,
-  faceTheme:new Array(18).fill(0),faceOpt:new Array(18).fill(0),hiddenMask:0,metroCode:'IST',dialText:'KADRAN',hasBrandSprite:false,
-  ...CIRCUIT_FILM
-};
+// ---------- State. The watch has the real one, and this is a copy.
+let S={face:0,themes:Array(18).fill(0),opts:Array(18).fill(0),hidden:[],start:-1,saver:false,rot:0,twelve:false,overlay:1,
+ sync:false,net:'',place:'None',lat:0,lon:0,code:'IST',dial:'KADRAN',to:'1955-11-05T06:00',from:'1985-10-26T01:20',rows:['DESTINATION TIME','PRESENT TIME','LAST TIME DEPARTED'],plan:[],sched:{on:false,list:[]}};
+// What the watch tells, but the phone does not set here
+let W={ready:false,wifi:'',own:false,ip:'',source:'',known:true,off:0,asleep:-1,drift:0,hours:0,art:false,clip:false,brand:false};
+if(DEMO)Object.assign(S,{face:15,net:'Home',sync:true,place:'Istanbul',lat:41.01,lon:28.98,plan:[{at:630,days:62,on:true,t:'Call the dentist'},{at:1260,days:127,on:true,t:'Water the plants'}],sched:{on:true,list:[{at:420,face:0,saver:2},{at:1080,face:13,saver:0},{at:1380,face:7,saver:1}]}}),Object.assign(W,{ready:true,wifi:'OK',art:true,source:'NETWORK TIME'});
+let tab='faces',timer=null,note=null,draft='',F;
+const CITIES=[['Istanbul',41.01,28.98],['Ankara',39.93,32.86],['Izmir',38.42,27.14],['Antalya',36.9,30.7],['London',51.51,-.13],['Dublin',53.35,-6.26],['Lisbon',38.72,-9.14],['Paris',48.86,2.35],['Berlin',52.52,13.4],['Munich',48.14,11.58],['Vienna',48.21,16.37],['Zurich',47.38,8.54],['Madrid',40.42,-3.7],['Barcelona',41.39,2.17],['Rome',41.9,12.5],['Milan',45.46,9.19],['Athens',37.98,23.73],['Amsterdam',52.37,4.9],['Brussels',50.85,4.35],['Copenhagen',55.68,12.57],['Oslo',59.91,10.75],['Stockholm',59.33,18.07],['Helsinki',60.17,24.94],['Warsaw',52.23,21.01],['Prague',50.08,14.44],['Budapest',47.5,19.04],['Bucharest',44.43,26.1],['Sofia',42.7,23.32],['Kyiv',50.45,30.52],['Tbilisi',41.72,44.79],['Baku',40.41,49.87],['Dubai',25.2,55.27],['Mumbai',19.08,72.88],['Delhi',28.61,77.21],['Bangkok',13.76,100.5],['Singapore',1.35,103.82],['Jakarta',-6.21,106.85],['Hong Kong',22.32,114.17],['Shanghai',31.23,121.47],['Tokyo',35.68,139.69],['Seoul',37.57,126.98],['Perth',-31.95,115.86],['Sydney',-33.87,151.21],['Melbourne',-37.81,144.96],['Auckland',-36.85,174.76],['Cairo',30.04,31.24],['Lagos',6.52,3.38],['Nairobi',-1.29,36.82],['Cape Town',-33.92,18.42],['New York',40.71,-74.01],['Chicago',41.88,-87.63],['Denver',39.74,-104.99],['Los Angeles',34.05,-118.24],['Seattle',47.61,-122.33],['Toronto',43.65,-79.38],['Vancouver',49.28,-123.12],['Mexico City',19.43,-99.13],['Bogota',4.71,-74.07],['Lima',-12.05,-77.04],['São Paulo',-23.55,-46.63],['Buenos Aires',-34.6,-58.38]];
+const cityAt=(la,lo)=>{const c=CITIES.find(c=>Math.abs(c[1]-la)<.02&&Math.abs(c[2]-lo)<.02);return c?c[0]:'Other'};
 
-// Canvas state
-const pad=document.getElementById('pad');
-const ctx=pad.getContext('2d',{willReadFrequently:true});
-let tool='pen', color='#FFFFFF', brushSize=6, symmetry=1, liveSync=true;
-let drawing=false, lastPt=null;
-let undoStack=[], redoStack=[];
-let dirtyRect=null, patchInFlight=false;
-
-// Initialize black watch screen
-ctx.fillStyle='#000000';
-ctx.fillRect(0,0,240,240);
-pushHistory();
-
-// Build swatches
-const swGrid=document.getElementById('swatchGrid');
-SWATCHES.forEach((c,i)=>{
-  const d=document.createElement('button');
-  d.className='swatch'+(i===0?' active':'');
-  d.style.background=c;
-  d.onclick=()=>setColor(c,d);
-  swGrid.appendChild(d);
-});
-const pickWrap=document.createElement('label');
-pickWrap.className='swatch swatch-pick';
-pickWrap.innerHTML='<input type="color" value="#DF4523">';
-pickWrap.querySelector('input').oninput=(e)=>setColor(e.target.value,pickWrap);
-swGrid.appendChild(pickWrap);
-
-const EMOJIS=['🔥','⭐','❤️','😀','👾','🌙','⚡','🎵','☕','🐱','🍕','🌈','💀','🚀','👀','✨'];
-let currentEmoji='🔥';
-let stkPos={x:120,y:120}, stkDrag=null;
-
-// Build emoji quick-pick grid
-const emojiGrid=document.getElementById('emojiGrid');
-EMOJIS.forEach((em,i)=>{
-  const b=document.createElement('button');
-  b.className='emoji-btn'+(i===0?' active':'');
-  b.textContent=em;
-  b.onclick=()=>selectEmoji(em,b);
-  emojiGrid.appendChild(b);
-});
-function selectEmoji(em,el){
-  currentEmoji=em;
-  document.getElementById('emojiCustom').value=em;
-  document.querySelectorAll('.emoji-btn').forEach(x=>x.classList.remove('active'));
-  if(el)el.classList.add('active');
-  updateToolSpec();
+// ---------- The link with the watch
+// Each change shows at once and waits in a list. It leaves the list only after the watch answers, so a bad link loses nothing.
+// Every request holds the full value, so it does no harm when the same one arrives twice.
+const link={online:DEMO,queue:{},sent:{},busy:false,miss:0};
+const WIRE={
+ face:v=>({face:v}),themes:v=>({themes:v.join()}),opts:v=>({opts:v.join()}),hidden:v=>({hmask:v.reduce((m,i)=>m|1<<i,0)>>>0}),start:v=>({bootFace:v}),
+ saver:v=>({motion:v?0:1}),rot:v=>({rotation:v}),twelve:v=>({twelve:v?1:0}),overlay:v=>({overlay:v}),sync:v=>({wifi:v?1:0}),
+ place:v=>({loc:v==='None'?'':(+S.lat).toFixed(4)+','+(+S.lon).toFixed(4)}),code:v=>({mcode:v}),dial:v=>({dtxt:v}),to:v=>({tcto:v}),from:v=>({tcfrom:v}),
+ rows:v=>({tcn0:v[0],tcn1:v[1],tcn2:v[2]}),plan:v=>({plan:v.map(r=>[r.at,r.days,r.on?1:0,r.t].join()).join('\n')}),
+ sched:v=>({sched:(v.on?1:0)+v.list.map(x=>';'+[x.at,x.face,x.saver].join()).join('')}),
+ clock:()=>phoneTime()};
+WIRE.lat=WIRE.lon=()=>WIRE.place(S.place);
+async function call(path,o={},ms=6000){
+  if(DEMO){await pause(60);return null}
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+  try{const r=await fetch(path,{cache:'no-store',...o,signal:c.signal});if(!r.ok)throw Error(r.status);
+    return /json/.test(r.headers.get('content-type'))?await r.json():r.status===204?null:await r.arrayBuffer()}
+  finally{clearTimeout(t)}
 }
-function setCustomEmoji(val){
-  const v=(val||'').trim();
-  if(!v)return;
-  currentEmoji=v;
-  document.querySelectorAll('.emoji-btn').forEach(x=>x.classList.toggle('active',x.textContent===v));
-  updateToolSpec();
+const post=(path,args,ms)=>call(path,{method:'POST',body:new URLSearchParams(args)},ms);
+function set(patch){if('place'in patch)W.other=false;Object.assign(S,patch);Object.assign(link.queue,patch);render();flush()}
+async function flush(){
+  if(link.busy||!Object.keys(link.queue).length)return;
+  link.busy=true;link.sent=link.queue;link.queue={};
+  try{const args={};for(const k in link.sent)Object.assign(args,WIRE[k](S[k]));const j=await post('/api/state',args);link.sent={};heard();if(j)adopt(j)}
+  catch{link.queue={...link.sent,...link.queue};link.sent={};missed()}
+  link.busy=false;badge();
+  if(Object.keys(link.queue).length)setTimeout(flush,link.miss?1500:0);
 }
+const heard=()=>{link.miss=0;if(!link.online){link.online=true;badge();flushPatch()}},missed=()=>{if(++link.miss>1&&link.online){link.online=false;badge()}};
+function badge(){const n=Object.keys({...link.queue,...(link.online?{}:link.sent)}).length,l=$('link');l.className='link'+(link.online?'':' off');l.lastChild.textContent=link.online?(DEMO?'Demo':'Connected'):n&&W.ready?n+(n>1?' changes wait':' change waits'):'Looking for the watch'}
+$('link').onclick=()=>sheet(top2(link.online?'Connected':'Looking for the watch')+(link.online?'<p>'+(W.own?'Your phone is on the network of the watch, KADRAN-HUB.':'The watch is on your Wi-Fi'+(W.ip?', at '+esc(W.ip):'')+'.')+'</p><p class="sub" style="margin-top:8px">The Hub stops after '+(S.saver?3:10)+' minutes without use, to save battery. Your settings stay on the watch.</p>':'<p>Is the Hub still on? On the watch, hold the button, then hold again on HUB. The phone must be on the same network.</p><p class="sub" style="margin-top:8px">Your changes wait here. They go to the watch when it is back.</p>'));
 
-// Tool selection
-document.querySelectorAll('#toolBar [data-tool]').forEach(b=>{
-  b.onclick=()=>{
-    tool=b.dataset.tool;
-    document.querySelectorAll('#toolBar [data-tool]').forEach(x=>x.classList.remove('active'));
-    b.classList.add('active');
-    document.getElementById('emojiTray').classList.toggle('show',tool==='emoji');
-    updateToolSpec();
-  };
-});
-
-function emojiStampPx(){return Math.round(16+brushSize*3.4);}
-function updateToolSpec(){
-  if(tool==='emoji'){
-    document.getElementById('toolSpec').textContent='STAMP '+currentEmoji+' · '+emojiStampPx()+'PX'+(symmetry>1?' · '+symmetry+'×':'');
-    return;
+// Copy what the watch says, but not over a change that still waits here
+let busyUntil=0,later=false,held=false,touched=Date.now();
+function adopt(j){
+  if(gone)return;const n={},list=[];
+  n.face=j.face;n.themes=j.faceTheme;n.opts=j.faceOpt;for(let i=0;i<18;i++)if(j.hiddenMask>>>i&1)list.push(i);n.hidden=list;n.start=j.bootFace;n.saver=!j.motion;n.rot=j.rotation;n.twelve=j.twelve;n.overlay=j.overlay;n.sync=j.wifiAuto;n.net=j.ssid||'';
+  n.lat=j.located?j.lat:0;n.lon=j.located?j.lon:0;n.place=W.other?'Other':j.located?cityAt(j.lat,j.lon):'None';n.code=j.metroCode;n.dial=j.dialText;n.to=j.circuitTo;n.from=j.circuitFrom;n.rows=j.circuitNames;
+  n.plan=j.plan.map(r=>({at:r[0],days:r[1],on:!!r[2],t:r[3]}));n.sched={on:j.sched.on,list:j.sched.list.map(x=>({at:x[0],face:x[1],saver:x[2]}))};
+  const wait={...link.queue,...link.sent};if('place'in wait||'lat'in wait||'lon'in wait)for(const k of['place','lat','lon'])wait[k]=1;
+  const was=JSON.stringify([S,W.ready,W.known,W.wifi,W.off>>6,!!timer]);
+  for(const k in n)if(!(k in wait))S[k]=n[k];
+  const first=!W.ready,hadBrand=W.brand,hadClip=W.clip;
+  Object.assign(W,{ready:true,wifi:j.wifiStatus,own:j.hubMode==='AP',ip:j.ip,source:j.source,known:j.known,off:Math.round(Date.now()/1000-j.now),asleep:j.asleep,drift:j.driftMs,hours:j.driftHours,art:j.hasArt,clip:j.hasClip,brand:j.hasBrandSprite});
+  if(j.timerActive){const end=Date.now()+j.timerRemainingMs;if(!timer||timer.sec!==j.timerTotalMs/1000||Math.abs(end-timer.end)>1500&&j.timerRemainingMs)timer={sec:j.timerTotalMs/1000,end}}else timer=null;
+  if(first){loadArt();if(!W.known)set({clock:1})}
+  if(W.brand&&!hadBrand)loadBrand();
+  if(hadClip&&!W.clip&&clip)clip=null,artDirty=true;
+  if(was!==JSON.stringify([S,W.ready,W.known,W.wifi,W.off>>6,!!timer])){
+    // Do not take the page away from a finger or a keyboard
+    if(held||/INPUT|SELECT/.test(document.activeElement?.tagName)&&$('tray').contains(document.activeElement))later=true;else render();
   }
-  document.getElementById('toolSpec').textContent=tool.toUpperCase()+' · '+brushSize+'PX'+(symmetry>1?' · '+symmetry+'×':'');
 }
-function setSize(v){
-  brushSize=+v;
-  const dot=document.getElementById('sizeDot');
-  const px=Math.max(3,Math.min(22,Math.round(brushSize*0.75)));
-  dot.style.width=px+'px';dot.style.height=px+'px';
-  dot.style.background=(tool==='eraser')?'#666':color;
-  updateToolSpec();
-}
-function setColor(c,el){
-  color=c;
-  document.querySelectorAll('.swatch').forEach(x=>x.classList.remove('active'));
-  if(el)el.classList.add('active');
-  if(tool==='eraser' || tool==='emoji'){
-    tool='pen';
-    document.querySelectorAll('#toolBar [data-tool]').forEach(x=>x.classList.toggle('active',x.dataset.tool==='pen'));
-    document.getElementById('emojiTray').classList.remove('show');
-  }
-  setSize(brushSize);
-}
-function setSym(n,el){
-  symmetry=n;
-  document.querySelectorAll('#symSeg button').forEach(x=>x.classList.remove('active'));
-  el.classList.add('active');
-  updateToolSpec();
-}
-function toggleLive(){
-  liveSync=!liveSync;
-  const b=document.getElementById('btnLive');
-  b.classList.toggle('active',liveSync);
-  b.textContent=liveSync?'● LIVE':'○ OFF';
-  updateConnBadge();
-}
-
-function toast(msg){
-  const t=document.getElementById('toast');
-  t.textContent=msg;
-  t.classList.add('show');
-  clearTimeout(toast._t);
-  toast._t=setTimeout(()=>t.classList.remove('show'),2000);
-}
-
-// History
-function pushHistory(){
-  undoStack.push(ctx.getImageData(0,0,240,240));
-  if(undoStack.length>20)undoStack.shift();
-  redoStack=[];
-  updateUndoButtons();
-}
-function updateUndoButtons(){
-  document.getElementById('btnUndo').disabled=undoStack.length<=1;
-  document.getElementById('btnRedo').disabled=redoStack.length===0;
-}
-function undo(){
-  if(undoStack.length<=1)return;
-  redoStack.push(undoStack.pop());
-  ctx.putImageData(undoStack[undoStack.length-1],0,0);
-  updateUndoButtons();
-  markDirty(0,0,240,240);
-}
-function redo(){
-  if(!redoStack.length)return;
-  const img=redoStack.pop();
-  undoStack.push(img);
-  ctx.putImageData(img,0,0);
-  updateUndoButtons();
-  markDirty(0,0,240,240);
-}
-function clearCanvas(){
-  ctx.fillStyle='#000000';
-  ctx.fillRect(0,0,240,240);
-  pushHistory();
-  markDirty(0,0,240,240);
-}
-
-// Drawing engine
-function getPt(e){
-  const r=pad.getBoundingClientRect();
-  return {
-    x:Math.max(0,Math.min(239,(e.clientX-r.left)*(240/r.width))),
-    y:Math.max(0,Math.min(239,(e.clientY-r.top)*(240/r.height)))
-  };
-}
-function symPoints(pt){
-  if(symmetry===1)return [pt];
-  const dx=pt.x-120, dy=pt.y-120, out=[];
-  for(let i=0;i<symmetry;i++){
-    const a=(Math.PI*2*i)/symmetry;
-    const ca=Math.cos(a), sa=Math.sin(a);
-    out.push({x:120+dx*ca-dy*sa, y:120+dx*sa+dy*ca});
-  }
-  return out;
-}
-function markDirty(x,y,w,h){
-  const x1=Math.max(0,Math.floor(x));
-  const y1=Math.max(0,Math.floor(y));
-  const x2=Math.min(240,Math.ceil(x+w));
-  const y2=Math.min(240,Math.ceil(y+h));
-  if(x2<=x1 || y2<=y1)return;
-  if(!dirtyRect)dirtyRect={x1,y1,x2,y2};
-  else{
-    dirtyRect.x1=Math.min(dirtyRect.x1,x1);
-    dirtyRect.y1=Math.min(dirtyRect.y1,y1);
-    dirtyRect.x2=Math.max(dirtyRect.x2,x2);
-    dirtyRect.y2=Math.max(dirtyRect.y2,y2);
-  }
-  if(liveSync && !demoMode)flushPatch();
-}
-function strokeSegment(a,b){
-  const ptsA=symPoints(a), ptsB=symPoints(b);
-  const padR=brushSize+(tool==='neon'?10:tool==='spray'?brushSize:4);
-  for(let i=0;i<ptsA.length;i++){
-    const p=ptsA[i], q=ptsB[i];
-    if(tool==='pixel'){
-      const g=Math.max(2,Math.round(brushSize/2)*2);
-      const steps=Math.max(1,Math.ceil(Math.hypot(q.x-p.x,q.y-p.y)/2));
-      ctx.fillStyle=color;
-      for(let s=0;s<=steps;s++){
-        const ix=Math.floor((p.x+(q.x-p.x)*s/steps)/g)*g;
-        const iy=Math.floor((p.y+(q.y-p.y)*s/steps)/g)*g;
-        ctx.fillRect(ix,iy,g,g);
-      }
-    }else if(tool==='spray'){
-      const r=brushSize*1.4;
-      const dots=Math.max(6,brushSize*2);
-      ctx.fillStyle=color;
-      for(let k=0;k<dots;k++){
-        const ang=Math.random()*Math.PI*2;
-        const rad=Math.sqrt(Math.random())*r;
-        ctx.fillRect(Math.round(q.x+Math.cos(ang)*rad),Math.round(q.y+Math.sin(ang)*rad),1.5,1.5);
-      }
-    }else{
-      ctx.save();
-      ctx.lineCap='round';ctx.lineJoin='round';
-      ctx.lineWidth=brushSize;
-      ctx.strokeStyle=(tool==='eraser')?'#000000':color;
-      if(tool==='marker')ctx.globalAlpha=0.35;
-      if(tool==='neon'){
-        ctx.shadowColor=color;ctx.shadowBlur=10;
-        ctx.strokeStyle=color;
-      }
-      ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();
-      if(tool==='neon'){
-        ctx.shadowBlur=0;ctx.strokeStyle='#FFFFFF';ctx.lineWidth=Math.max(1.5,brushSize*0.35);
-        ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();
-      }
-      ctx.restore();
+let gone=false;
+async function poll(){
+  for(;;){
+    if(!document.hidden&&!gone&&!DEMO&&!link.busy&&!uploading){
+      try{const j=await call('/api/state'+(W.ready&&Date.now()-touched>120000?'?quiet=1':''),{},4000);heard();if(!link.busy)adopt(j);if(Object.keys(link.queue).length)flush()}catch{missed()}
     }
-    markDirty(Math.min(p.x,q.x)-padR,Math.min(p.y,q.y)-padR,Math.abs(q.x-p.x)+padR*2,Math.abs(q.y-p.y)+padR*2);
+    await pause(link.online?2000:1200);
   }
 }
+addEventListener('pointerdown',()=>{held=true;touched=Date.now()},true);addEventListener('keydown',()=>touched=Date.now(),true);
+for(const e of['pointerup','pointercancel','focusout'])addEventListener(e,()=>setTimeout(()=>{if(e!=='focusout')held=false;if(later&&!held&&!/INPUT|SELECT/.test(document.activeElement?.tagName)){later=false;render()}},60),true);
 
-function floodFill(sx,sy,hex){
-  sx=Math.floor(sx);sy=Math.floor(sy);
-  const img=ctx.getImageData(0,0,240,240), d=img.data;
-  const idx=(sy*240+sx)*4;
-  const tr=d[idx],tg=d[idx+1],tb=d[idx+2];
-  const nr=parseInt(hex.slice(1,3),16),ng=parseInt(hex.slice(3,5),16),nb=parseInt(hex.slice(5,7),16);
-  if(Math.abs(tr-nr)<4 && Math.abs(tg-ng)<4 && Math.abs(tb-nb)<4)return;
-  const tol=28;
-  const match=(i)=>Math.abs(d[i]-tr)<=tol && Math.abs(d[i+1]-tg)<=tol && Math.abs(d[i+2]-tb)<=tol;
-  const seen=new Uint8Array(240*240);
-  const stack=[sx,sy];
-  let minX=sx,maxX=sx,minY=sy,maxY=sy;
-  while(stack.length){
-    const y=stack.pop(), x=stack.pop();
-    if(x<0||x>=240||y<0||y>=240)continue;
-    const p=y*240+x;
-    if(seen[p])continue;
-    const o=p*4;
-    if(!match(o))continue;
-    seen[p]=1;
-    d[o]=nr;d[o+1]=ng;d[o+2]=nb;d[o+3]=255;
-    if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;
-    stack.push(x+1,y,x-1,y,x,y+1,x,y-1);
-  }
-  ctx.putImageData(img,0,0);
-  markDirty(minX,minY,maxX-minX+1,maxY-minY+1);
+// The time of the phone, with the rule for summer time, such as CET-1CEST,M3.5.0,M10.5.0/3
+function zoneRule(year=new Date().getFullYear()){
+  const off=t=>-new Date(t).getTimezoneOffset(),H=3600000,name=(o)=>'<'+(o<0?'-':'+')+p2(Math.abs(o)/60|0)+(o%60?p2(Math.abs(o)%60):'')+'>',posix=o=>(o>0?'-':'')+(Math.abs(o)/60|0)+(o%60?':'+p2(Math.abs(o)%60):'');
+  const moves=y=>{const l=[];let t=Date.UTC(y,0,1),e=Date.UTC(y+1,0,1),a=off(t);for(;t<e;t+=24*H){const b=off(t+24*H);if(a!==b){let lo=t,hi=t+24*H;while(hi-lo>60000){const m=lo+Math.floor((hi-lo)/120000)*60000;off(m)===a?lo=m:hi=m}l.push({a,b,at:new Date(hi+a*60000)});a=b}}return l};
+  const now=off(Date.now()),fixed=name(now)+posix(now),all=[0,1,2,3,4,5].map(i=>moves(year+i));
+  if(all.some(l=>l.length!==2)||all.some(l=>l[0].a!==all[0][0].a||l[0].b!==all[0][0].b))return fixed;
+  // Some places change at midnight after a fixed weekday, so try the day before too
+  const rule=i=>part(i,0)||part(i,1),part=(i,back)=>{const d=all.map(l=>new Date(l[i].at-back*24*H)),mo=d[0].getUTCMonth(),wd=d[0].getUTCDay(),h=d[0].getUTCHours(),mi=d[0].getUTCMinutes();
+    if(d.some(x=>x.getUTCMonth()!==mo||x.getUTCDay()!==wd||x.getUTCHours()!==h||x.getUTCMinutes()!==mi))return null;
+    const last=d.every(x=>new Date(+x+7*24*H).getUTCMonth()!==mo),w=Math.ceil(d[0].getUTCDate()/7);
+    if(!last&&d.some(x=>Math.ceil(x.getUTCDate()/7)!==w))return null;
+    return 'M'+(mo+1)+'.'+(last?5:w)+'.'+wd+'/'+(h+24*back)+(mi?':'+p2(mi):'')};
+  const r=[rule(0),rule(1)];if(!r[0]||!r[1])return fixed;
+  const [x,y]=all[0],north=x.b>x.a,std=north?x.a:x.b,dst=north?x.b:x.a;
+  return name(std)+posix(std)+name(dst)+posix(dst)+','+(north?r[0]+','+r[1]:r[1]+','+r[0]);
 }
+const phoneTime=()=>{const d=new Date();return{zone:zoneRule(),time:d.getFullYear()+[d.getMonth()+1,d.getDate(),d.getHours(),d.getMinutes(),d.getSeconds()].map(p2).join('')}};
 
-function drawEmojiAt(targetCtx,em,x,y,px,angleDeg){
-  targetCtx.save();
-  targetCtx.translate(x,y);
-  if(angleDeg)targetCtx.rotate(angleDeg*Math.PI/180);
-  targetCtx.font=px+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-  targetCtx.textAlign='center';
-  targetCtx.textBaseline='middle';
-  targetCtx.fillText(em,0,px*0.05);
-  targetCtx.restore();
+// ---------- Pictures
+const look=(f,th=S.themes[f],o=S.opts[f])=>({theme:th,opt:o,twelve:S.twelve,motion:!S.saver});
+function words(){F.set(0,S.code);F.set(1,S.dial);F.set(2,S.to);F.set(3,S.from);S.rows.forEach((r,i)=>F.set(4+i,r));F.place(S.lat,S.lon,S.place!=='None');F.x.overlay(S.overlay,W.art||clip||drawn?1:0)}
+function thumb(c){const f=+c.dataset.f;words();F.x.timer(0,0);F.text('');F.x.ping(0,0);const o=look(f,c.dataset.t===undefined?undefined:+c.dataset.t);F.paint(c.getContext('2d'),F.draw(f,o))}
+const thumbs=()=>document.querySelectorAll('canvas[data-f]').forEach(thumb);
+// The app takes its colour from the face: the strongest colour in the picture
+function ground(){
+  words();F.x.timer(0,0);F.text('');F.x.ping(0,0);if(S.face===MINE)putArt();
+  const px=F.draw(S.face,look(S.face)),m=new Map();
+  for(let i=0;i<57600;i+=3){const v=px[i],r=v>>11,g=v>>6&31,b=v&31,k=(r>>2)<<6|(g>>2)<<3|b>>2;let e=m.get(k);if(!e)m.set(k,e=[0,0,0,0]);e[0]++;e[1]+=r;e[2]+=g;e[3]+=b}
+  let best=0,c=[200,200,200];
+  for(const [n,r,g,b] of m.values()){const R=r/n*8.2,G=g/n*8.2,B=b/n*8.2,hi=Math.max(R,G,B),sat=hi?(hi-Math.min(R,G,B))/hi:0,sc=Math.sqrt(n)*(sat*sat+.06)*(hi/255)**2;if(sc>best){best=sc;c=[R,G,B]}}
+  const up=Math.max(1,Math.min(1.5,215/Math.max(...c)));c=c.map(v=>Math.min(255,v*up)|0);
+  const lin=v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4,L=.2126*lin(c[0])+.7152*lin(c[1])+.0722*lin(c[2]);
+  document.documentElement.style.setProperty('--g','rgb('+c+')');document.documentElement.style.setProperty('--on',L>.18?'#101012':'#fff');
 }
-function stampEmojiTap(pt){
-  const px=emojiStampPx();
-  const r=Math.ceil(px*0.75);
-  const pts=symPoints(pt);
-  for(const p of pts){
-    drawEmojiAt(ctx,currentEmoji,p.x,p.y,px,0);
-    markDirty(p.x-r,p.y-r,r*2,r*2);
-  }
-  pushHistory();
+let last=0,minute=-1;
+function tick(now){
+  requestAnimationFrame(tick);if(!F||now-last<(S.saver?500:60)||document.hidden)return;last=now;
+  if(new Date().getMinutes()!==minute){minute=new Date().getMinutes();thumbs();side()}
+  if(tab==='draw'&&!clip){if(!drawing&&now-tick.d<900)return;tick.d=now}
+  words();F.x.timer(0,0);F.text('');F.x.ping(0,0);
+  if(timer){const left=Math.max(0,timer.end-Date.now());F.x.timer(timer.sec,(performance.now()-(timer.sec*1000-left))>>>0);if(tab==='day'){const e=$('left');if(e)e.textContent=clock(left)}}
+  if(note&&note.end>Date.now()){F.text(note.t);F.x.ping(performance.now()>>>0,note.end-Date.now())}
+  const f=tab==='draw'?MINE:S.face;if(f===MINE)putArt();
+  F.paint($('live').getContext('2d'),F.draw(f,{...look(f),hub:true}));
 }
+tick.d=0;
+const clock=ms=>ms<=0?'Done':Math.floor(Math.ceil(ms/1000)/60)+':'+p2(Math.ceil(ms/1000)%60);
+const hhmm=t=>S.twelve?((t/60|0)+11)%12+1+':'+p2(t%60)+(t<720?' am':' pm'):hm(t),hm=t=>p2(t/60|0)+':'+p2(t%60),mins=t=>+t.slice(0,2)*60+ +t.slice(3);
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],days=d=>d===127?'every day':d===62?'on weekdays':d===65?'at weekends':'on '+[1,2,3,4,5,6,0].filter(i=>d>>i&1).map(i=>DAYS[i]).join(', ');
 
-// Movable / rotatable sticker modal (Option B)
-const stickerCanvas=document.getElementById('stickerCanvas');
-const stickerCtx=stickerCanvas.getContext('2d');
-const stickerStage=document.getElementById('stickerStage');
-function openStickerModal(){
-  stkPos={x:120,y:120};
-  document.getElementById('stkSize').value=76;
-  document.getElementById('stkAngle').value=0;
-  renderStickerPreview();
-  document.getElementById('stickerModal').classList.add('open');
-  document.body.classList.add('modal-open');
-}
-function closeStickerModal(){
-  document.getElementById('stickerModal').classList.remove('open');
-  document.body.classList.remove('modal-open');
-}
-function centerSticker(){
-  stkPos={x:120,y:120};
-  document.getElementById('stkAngle').value=0;
-  renderStickerPreview();
-}
-function renderStickerPreview(){
-  const px=+document.getElementById('stkSize').value;
-  const ang=+document.getElementById('stkAngle').value;
-  document.getElementById('stkSizeVal').textContent=px;
-  document.getElementById('stkAngleVal').textContent=ang+'°';
-  stickerCtx.clearRect(0,0,240,240);
-  stickerCtx.drawImage(pad,0,0);
-  drawEmojiAt(stickerCtx,currentEmoji,stkPos.x,stkPos.y,px,ang);
-}
-stickerStage.addEventListener('pointerdown',e=>{
-  stickerStage.setPointerCapture(e.pointerId);
-  const r=stickerStage.getBoundingClientRect();
-  stkDrag={
-    dx:stkPos.x-(e.clientX-r.left)*(240/r.width),
-    dy:stkPos.y-(e.clientY-r.top)*(240/r.height)
-  };
-});
-stickerStage.addEventListener('pointermove',e=>{
-  if(!stkDrag)return;
-  const r=stickerStage.getBoundingClientRect();
-  stkPos={
-    x:(e.clientX-r.left)*(240/r.width)+stkDrag.dx,
-    y:(e.clientY-r.top)*(240/r.height)+stkDrag.dy
-  };
-  renderStickerPreview();
-});
-stickerStage.addEventListener('pointerup',()=>{stkDrag=null;});
-function stampStickerToCanvas(){
-  const px=+document.getElementById('stkSize').value;
-  const ang=+document.getElementById('stkAngle').value;
-  const r=Math.ceil(px*0.85);
-  drawEmojiAt(ctx,currentEmoji,stkPos.x,stkPos.y,px,ang);
-  pushHistory();
-  markDirty(stkPos.x-r,stkPos.y-r,r*2,r*2);
-  closeStickerModal();
-  toast('STAMPED '+currentEmoji);
-}
-
-pad.addEventListener('pointerdown',e=>{
-  e.preventDefault();
-  pad.setPointerCapture(e.pointerId);
-  const pt=getPt(e);
-  if(tool==='fill'){
-    floodFill(pt.x,pt.y,color);
-    pushHistory();
-    return;
-  }
-  if(tool==='emoji'){
-    stampEmojiTap(pt);
-    return;
-  }
-  drawing=true;
-  lastPt=pt;
-  strokeSegment(pt,{x:pt.x+0.1,y:pt.y+0.1});
-});
-pad.addEventListener('pointermove',e=>{
-  if(!drawing)return;
-  e.preventDefault();
-  const pt=getPt(e);
-  strokeSegment(lastPt,pt);
-  lastPt=pt;
-});
-pad.addEventListener('pointerup',()=>{
-  if(!drawing)return;
-  drawing=false;lastPt=null;
-  pushHistory();
-});
-pad.addEventListener('pointercancel',()=>{drawing=false;lastPt=null;});
-
-// RGB565 conversion helpers
-function rgbaToRgb565Bytes(imageData,w,h){
-  const d=imageData.data;
-  const out=new Uint8Array(w*h*2);
-  for(let i=0,j=0;i<d.length;i+=4,j+=2){
-    const c=((d[i]&0xF8)<<8)|((d[i+1]&0xFC)<<3)|(d[i+2]>>3);
-    out[j]=c&0xFF;
-    out[j+1]=(c>>8)&0xFF;
-  }
-  return out;
-}
-function rgb565BytesToImageData(buf,w,h){
-  const img=ctx.createImageData(w,h), d=img.data;
-  for(let i=0,j=0;j<buf.length;i+=4,j+=2){
-    const c=buf[j]|(buf[j+1]<<8);
-    d[i]=((c>>11)&0x1F)*255/31;
-    d[i+1]=((c>>5)&0x3F)*255/63;
-    d[i+2]=(c&0x1F)*255/31;
-    d[i+3]=255;
-  }
-  return img;
-}
-
-async function flushPatch(){
-  if(patchInFlight || !dirtyRect || demoMode)return;
-  patchInFlight=true;
-  const r=dirtyRect;
-  dirtyRect=null;
-  const w=r.x2-r.x1, h=r.y2-r.y1;
-  const img=ctx.getImageData(r.x1,r.y1,w,h);
-  const px=rgbaToRgb565Bytes(img,w,h);
-  const payload=new Uint8Array(8+px.length);
-  const dv=new DataView(payload.buffer);
-  dv.setUint16(0,r.x1,true);dv.setUint16(2,r.y1,true);
-  dv.setUint16(4,w,true);dv.setUint16(6,h,true);
-  payload.set(px,8);
-  try{
-    const fd=new FormData();
-    fd.append('p',new Blob([payload],{type:'application/octet-stream'}),'p.bin');
-    await fetch('/api/patch',{method:'POST',body:fd});
-  }catch(_){}
-  patchInFlight=false;
-  if(dirtyRect && liveSync)flushPatch();
-}
-
-async function saveCanvasToWatch(){
-  const btn=document.getElementById('btnSave');
-  btn.disabled=true;btn.textContent='SAVING...';
-  try{
-    if(demoMode){toast('SAVED (DEMO MODE)');return;}
-    const px=rgbaToRgb565Bytes(ctx.getImageData(0,0,240,240),240,240);
-    const fd=new FormData();
-    fd.append('file',new Blob([px],{type:'application/octet-stream'}),'canvas.bin');
-    const res=await fetch('/api/canvas',{method:'POST',body:fd});
-    if(!res.ok)throw new Error();
-    toast('SAVED TO WATCH!');
-    fetchState();
-  }catch(_){
-    toast('SAVE FAILED');
-  }finally{
-    btn.disabled=false;btn.textContent='SAVE TO WATCH';
-  }
-}
-
-// Media (Photo / GIF / Video) Modal
-let mediaKind='photo', mediaImg=null, mediaVid=null, mediaFile=null;
-let mediaPan={x:0,y:0}, mediaDrag=null, clipDur=2.5, clipFps=10;
-const cropCanvas=document.getElementById('cropCanvas');
-const cropCtx=cropCanvas.getContext('2d',{willReadFrequently:true});
-
-function openMediaPicker(){document.getElementById('mediaInput').click();}
-function closeMediaModal(){
-  document.getElementById('mediaModal').classList.remove('open');
-  document.body.classList.remove('modal-open');
-  if(mediaVid){URL.revokeObjectURL(mediaVid.src);mediaVid=null;}
-}
-
-async function handleMediaFile(file){
-  if(!file)return;
-  mediaFile=file;
-  mediaPan={x:0,y:0};
-  document.getElementById('mediaZoom').value=100;
-  const isVideo=file.type.startsWith('video/');
-  const isGif=file.type==='image/gif' || /\.gif$/i.test(file.name);
-  mediaKind=isVideo?'video':(isGif?'gif':'photo');
-
-  document.getElementById('mediaTitle').textContent=
-    mediaKind==='video'?'TRIM & CROP VIDEO':(mediaKind==='gif'?'IMPORT ANIMATED GIF':'CROP PHOTO');
-  document.getElementById('clipControls').style.display=(mediaKind==='photo')?'none':'block';
-  document.getElementById('videoStartRow').style.display=(mediaKind==='video')?'flex':'none';
-  document.getElementById('photoActions').style.display=(mediaKind==='photo')?'flex':'none';
-  document.getElementById('clipActions').style.display=(mediaKind==='photo')?'none':'flex';
-
-  if(isVideo){
-    mediaImg=null;
-    mediaVid=document.createElement('video');
-    mediaVid.muted=true;mediaVid.playsInline=true;mediaVid.preload='auto';
-    mediaVid.src=URL.createObjectURL(file);
-    await new Promise((res,rej)=>{mediaVid.onloadedmetadata=res;mediaVid.onerror=rej;});
-    const maxStart=Math.max(0,mediaVid.duration-1);
-    const sEl=document.getElementById('vidStart');
-    sEl.max=maxStart.toFixed(1);sEl.value=0;
-    document.getElementById('vidStartVal').textContent='0.0s';
-    mediaVid.currentTime=0;
-    await new Promise(res=>{mediaVid.onseeked=res;});
-    updateClipEstimate();
-    renderMediaPreview();
-  }else{
-    mediaVid=null;
-    mediaImg=new Image();
-    const url=URL.createObjectURL(file);
-    await new Promise((res,rej)=>{mediaImg.onload=res;mediaImg.onerror=rej;mediaImg.src=url;});
-    URL.revokeObjectURL(url);
-    updateClipEstimate();
-    renderMediaPreview();
-  }
-  document.getElementById('mediaModal').classList.add('open');
-  document.body.classList.add('modal-open');
-}
-
-function drawFitted(targetCtx,src,tw,th){
-  const sw=src.videoWidth||src.naturalWidth||src.width;
-  const sh=src.videoHeight||src.naturalHeight||src.height;
-  const zoom=document.getElementById('mediaZoom').value/100;
-  const base=Math.max(tw/sw,th/sh)*zoom;
-  const dw=sw*base, dh=sh*base;
-  const scaleFactor=tw/240;
-  const dx=(tw-dw)/2+mediaPan.x*scaleFactor;
-  const dy=(th-dh)/2+mediaPan.y*scaleFactor;
-  targetCtx.fillStyle='#000';
-  targetCtx.fillRect(0,0,tw,th);
-  targetCtx.drawImage(src,dx,dy,dw,dh);
-}
-function renderMediaPreview(){
-  const src=mediaVid||mediaImg;
-  if(!src)return;
-  drawFitted(cropCtx,src,240,240);
-}
-async function seekVideoPreview(){
-  if(!mediaVid)return;
-  const t=+document.getElementById('vidStart').value;
-  document.getElementById('vidStartVal').textContent=t.toFixed(1)+'s';
-  mediaVid.currentTime=t;
-  await new Promise(res=>{mediaVid.onseeked=res;});
-  renderMediaPreview();
-}
-function setClipDur(v,el){
-  clipDur=v;
-  document.querySelectorAll('#durSeg button').forEach(x=>x.classList.remove('active'));
-  el.classList.add('active');
-  updateClipEstimate();
-}
-function setClipFps(v,el){
-  clipFps=v;
-  document.querySelectorAll('#fpsSeg button').forEach(x=>x.classList.remove('active'));
-  el.classList.add('active');
-  updateClipEstimate();
-}
-function updateClipEstimate(){
-  const frames=Math.max(2,Math.min(40,Math.round(clipDur*clipFps)));
-  const kb=Math.round((16+frames*120*120*2)/1024);
-  document.getElementById('clipEstimate').textContent=frames+' FRAMES · 120×120 (2×) · ~'+kb+' KB';
-}
-
-const cropStage=document.getElementById('cropStage');
-cropStage.addEventListener('pointerdown',e=>{
-  cropStage.setPointerCapture(e.pointerId);
-  mediaDrag={x:e.clientX-mediaPan.x,y:e.clientY-mediaPan.y};
-});
-cropStage.addEventListener('pointermove',e=>{
-  if(!mediaDrag)return;
-  mediaPan={x:e.clientX-mediaDrag.x,y:e.clientY-mediaDrag.y};
-  renderMediaPreview();
-});
-cropStage.addEventListener('pointerup',()=>{mediaDrag=null;});
-
-function stampMediaToCanvas(){
-  ctx.drawImage(cropCanvas,0,0);
-  pushHistory();
-  markDirty(0,0,240,240);
-  closeMediaModal();
-  toast('STAMPED ON CANVAS');
-}
-async function sendMediaPhoto(){
-  stampMediaToCanvas();
-  await saveCanvasToWatch();
-}
-
-async function uploadMediaClip(){
-  const btn=document.getElementById('btnUploadClip');
-  btn.disabled=true;btn.textContent='PACKING...';
-  try{
-    const off=document.createElement('canvas');
-    off.width=120;off.height=120;
-    const octx=off.getContext('2d',{willReadFrequently:true});
-    const frames=[];
-    const maxFrames=Math.max(2,Math.min(40,Math.round(clipDur*clipFps)));
-
-    if(mediaKind==='video' && mediaVid){
-      const start=+document.getElementById('vidStart').value;
-      const dur=Math.min(clipDur,Math.max(0.2,mediaVid.duration-start));
-      const count=Math.max(2,Math.min(maxFrames,Math.round(dur*clipFps)));
-      for(let i=0;i<count;i++){
-        mediaVid.currentTime=Math.min(mediaVid.duration-0.02,start+(i/clipFps));
-        await new Promise(res=>{mediaVid.onseeked=res;});
-        drawFitted(octx,mediaVid,120,120);
-        frames.push(rgbaToRgb565Bytes(octx.getImageData(0,0,120,120),120,120));
-        btn.textContent='FRAME '+(i+1)+'/'+count;
-      }
-    }else if(mediaKind==='gif' && 'ImageDecoder' in window && mediaFile){
-      const dec=new ImageDecoder({data:await mediaFile.arrayBuffer(),type:'image/gif'});
-      await dec.tracks.ready;
-      const total=dec.tracks.selectedTrack.frameCount||1;
-      const step=Math.max(1,Math.ceil(total/maxFrames));
-      for(let i=0;i<total && frames.length<maxFrames;i+=step){
-        const r=await dec.decode({frameIndex:i});
-        drawFitted(octx,r.image,120,120);
-        r.image.close();
-        frames.push(rgbaToRgb565Bytes(octx.getImageData(0,0,120,120),120,120));
-        btn.textContent='FRAME '+frames.length;
-      }
-      dec.close();
-    }else{
-      // Fallback: static frame if browser lacks ImageDecoder for GIF
-      drawFitted(octx,mediaImg,120,120);
-      frames.push(rgbaToRgb565Bytes(octx.getImageData(0,0,120,120),120,120));
-    }
-
-    const totalBytes=16+frames.length*120*120*2;
-    const bundle=new Uint8Array(totalBytes);
-    bundle[0]=75;bundle[1]=68;bundle[2]=78;bundle[3]=49; // "KDN1"
-    const dv=new DataView(bundle.buffer);
-    dv.setUint16(4,120,true);dv.setUint16(6,120,true);
-    dv.setUint16(8,frames.length,true);dv.setUint16(10,clipFps,true);
-    let offset=16;
-    for(const f of frames){bundle.set(f,offset);offset+=f.length;}
-
-    if(demoMode){
-      toast('CLIP READY ('+frames.length+'F · DEMO)');
-      closeMediaModal();
-      return;
-    }
-    btn.textContent='UPLOADING...';
-    const fd=new FormData();
-    fd.append('file',new Blob([bundle],{type:'application/octet-stream'}),'clip.kdn');
-    const res=await fetch('/api/clip',{method:'POST',body:fd});
-    if(!res.ok)throw new Error();
-    toast('CLIP PLAYING ON WATCH!');
-    closeMediaModal();
-    fetchState();
-  }catch(err){
-    toast('CLIP UPLOAD FAILED');
-  }finally{
-    btn.disabled=false;btn.textContent='UPLOAD ANIMATED CLIP';
-  }
-}
-
-// Tabs
-function switchTab(id){
-  document.querySelectorAll('.view').forEach(v=>v.classList.remove('show'));
-  document.getElementById('view-'+id).classList.add('show');
-  document.querySelectorAll('.tabbar .btn').forEach(b=>b.classList.remove('active'));
-  document.getElementById('tab-'+id).classList.add('active');
-  window.scrollTo(0,0);
-}
-
-// API helpers
-function updateConnBadge(){
-  const led=document.getElementById('connLed');
-  const txt=document.getElementById('connText');
-  led.className='led';
-  if(demoMode){txt.textContent='DEMO';}
-  else if(liveSync){led.classList.add('live');txt.textContent=state.hubMode+' · LIVE';}
-  else{led.classList.add('on');txt.textContent=state.hubMode;}
-}
-
-function renderState(){
-  updateConnBadge();
-  // Clock overlay preview
-  const cp=document.getElementById('clockPrev');
-  cp.className='clock-preview mono'+(state.overlay===1?' bottom':state.overlay===2?' top':'');
-  const now=new Date();
-  let h=now.getHours();
-  if(state.twelve){h=h%12||12;}
-  cp.textContent=String(h).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
-  document.querySelectorAll('#ovSeg button').forEach((b,i)=>b.classList.toggle('active',state.overlay===i));
-
-  // Faces grid
-  const fg=document.getElementById('faceGrid');
-  fg.innerHTML='';
-  const mask=state.hiddenMask||0;
-  const bf=(typeof state.bootFace==='number')?state.bootFace:-1;
-  state.faces.forEach((name,idx)=>{
-    const st=FACE_STYLE[idx]||FACE_STYLE[0];
-    const hidden=!!((mask>>>idx)&1);
-    const isBoot=(bf===idx);
-    const card=document.createElement('button');
-    const yours=idx===(state.customFace??11);
-    card.className='face-card'+(state.face===idx?' active':'')+(yours?' yours':'');
-    if(hidden)card.style.opacity='0.52';
-    let badges='';
-    if(yours&&state.face!==idx)badges+='<span class="face-tag mono">YOURS</span>';
-    if(isBoot)badges+='<span class="face-tag boot mono">BOOT</span>';
-    if(hidden)badges+='<span class="face-tag mono">HIDDEN</span>';
-    if(state.face===idx)badges+='<span class="face-tag mono">TAP TO TUNE</span>';
-    card.innerHTML=
-      (yours?'<div class="paint-ring"><span>'+PENCIL+'</span></div>':
-        '<div class="mini-dial mono" style="background:'+st.bg+';color:'+st.fg+';">'+st.tag+'</div>')+
-      '<div class="face-name mono">'+name+'</div>'+
-      '<div class="face-badges">'+badges+'</div>';
-    card.onclick=()=>{
-      if(state.face===idx)openFaceSheet();
-      else postState({face:idx});
-    };
-    fg.appendChild(card);
-  });
-  renderFaceCustomizer();
-
-  // Desk settings
-  document.getElementById('fmt24').classList.toggle('active',!state.twelve);
-  document.getElementById('fmt12').classList.toggle('active',state.twelve);
-  document.getElementById('saverOff').classList.toggle('active',state.motion);
-  document.getElementById('saverOn').classList.toggle('active',!state.motion);
-  renderTimeSync();
-  document.querySelectorAll('#rotSeg button').forEach((b,i)=>b.classList.toggle('active',(state.rotation||0)===i));
-  document.getElementById('timeSource').textContent=state.source||'WATCH';
-  renderSky();
-  document.getElementById('netInfo').textContent=state.hubMode+' · '+state.ip;
-  const power=[];
-  if(state.asleep>=0)power.push('ASLEEP '+state.asleep+'% BEFORE THE HUB');
-  if(state.driftHours>0){
-    const d=state.driftMs/1000;
-    power.push(Math.abs(d).toFixed(1)+' S '+(d>=0?'SLOW':'FAST')+' AFTER '+state.driftHours.toFixed(1)+' H');
-  }
-  document.getElementById('powerInfo').textContent=power.join(' · ');
-  const tr=document.getElementById('timerReadout');
-  const activeSec=state.timerActive?Math.round((state.timerTotalMs||0)/1000):0;
-  document.querySelectorAll('#timerPresets [data-sec]').forEach(b=>{
-    b.classList.toggle('active',activeSec>0 && +b.dataset.sec===activeSec);
-  });
-  const stopBtn=document.getElementById('btnStopTimer');
-  if(stopBtn){
-    stopBtn.disabled=!state.timerActive;
-    stopBtn.classList.toggle('primary',!!state.timerActive);
-  }
-  if(state.timerActive){
-    const s=Math.ceil((state.timerRemainingMs||0)/1000);
-    tr.textContent=s<=0?'DONE!':String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
-  }else{
-    tr.textContent='IDLE';
-  }
-}
-
-async function fetchState(){
-  try{
-    const res=await fetch('/api/state');
-    if(!res.ok)throw new Error();
-    state=await res.json();
-    demoMode=false;
-  }catch(_){
-    demoMode=true;
-  }
-  renderState();
-}
-
-async function loadExistingCanvas(){
-  if(demoMode)return;
-  try{
-    const res=await fetch('/api/canvas');
-    if(res.status!==200)return;
-    const buf=new Uint8Array(await res.arrayBuffer());
-    if(buf.length===240*240*2){
-      ctx.putImageData(rgb565BytesToImageData(buf,240,240),0,0);
-      pushHistory();
-    }
-  }catch(_){}
-}
-
-// Slide-up Face Customizer Sheet
-const faceSheet=document.getElementById('faceSheet');
-const faceSheetBox=document.getElementById('faceSheetBox');
-let sheetStartY=null, sheetDeltaY=0;
-
-function openFaceSheet(){
-  renderFaceCustomizer();
-  faceSheetBox.style.transform='';
-  faceSheet.classList.add('open');
-  document.body.classList.add('modal-open');
-}
-function closeFaceSheet(){
-  faceSheet.classList.remove('open');
-  faceSheetBox.classList.remove('dragging');
-  faceSheetBox.style.transform='';
-  document.body.classList.remove('modal-open');
-}
-[document.getElementById('faceSheetHandle'),document.getElementById('faceSheetHdr')].forEach(el=>{
-  el.addEventListener('pointerdown',e=>{
-    if(e.target.closest('button'))return;
-    el.setPointerCapture(e.pointerId);
-    sheetStartY=e.clientY;sheetDeltaY=0;
-    faceSheetBox.classList.add('dragging');
-  });
-  el.addEventListener('pointermove',e=>{
-    if(sheetStartY===null)return;
-    sheetDeltaY=Math.max(0,e.clientY-sheetStartY);
-    faceSheetBox.style.transform='translateY('+sheetDeltaY+'px)';
-  });
-  el.addEventListener('pointerup',()=>{
-    if(sheetStartY===null)return;
-    const dy=sheetDeltaY;
-    sheetStartY=null;sheetDeltaY=0;
-    faceSheetBox.classList.remove('dragging');
-    if(dy>65)closeFaceSheet();
-    else faceSheetBox.style.transform='';
-  });
-  el.addEventListener('pointercancel',()=>{
-    sheetStartY=null;sheetDeltaY=0;
-    faceSheetBox.classList.remove('dragging');
-    faceSheetBox.style.transform='';
-  });
-});
-
-function renderFaceCustomizer(){
-  const idx=state.face||0;
-  const name=(state.faces&&state.faces[idx])||'FACE';
-  const cfg=FACE_CFG[idx];
-  const hidden=!!(((state.hiddenMask||0)>>>idx)&1);
-  const isBoot=(typeof state.bootFace==='number' && state.bootFace===idx);
-  document.getElementById('fcTitle').textContent='TUNE · '+name;
-  const hb=document.getElementById('fcHideBtn');
-  hb.textContent=hidden?'HIDDEN':'IN ROTATION';
-  hb.classList.toggle('active',!hidden);
-  const bb=document.getElementById('fcBootBtn');
-  bb.textContent=isBoot?'★ BOOT FACE':'SET BOOT FACE';
-  bb.classList.toggle('primary',isBoot);
-
-  const tWrap=document.getElementById('fcThemeWrap');
-  const oWrap=document.getElementById('fcOptWrap');
-  const o2Wrap=document.getElementById('fcOpt2Wrap');
-  const mWrap=document.getElementById('fcMetroWrap');
-  const bWrap=document.getElementById('fcBrandWrap');
-  const cWrap=document.getElementById('fcCircuitWrap');
-  cWrap.style.display=cfg&&cfg.circuits?'block':'none';
-  if(!cfg){
-    tWrap.style.display='none';oWrap.style.display='none';o2Wrap.style.display='none';
-    mWrap.style.display='none';bWrap.style.display='none';
-    return;
-  }
-  tWrap.style.display=cfg.themes?'block':'none';
-  oWrap.style.display='block';
-  o2Wrap.style.display=cfg.opts2?'block':'none';
-  mWrap.style.display=cfg.metro?'block':'none';
-  bWrap.style.display=cfg.brand?'block':'none';
-  if(cfg.metro){
-    const mi=document.getElementById('metroCodeInput');
-    if(document.activeElement!==mi)mi.value=state.metroCode??'IST';
-  }
-  if(cfg.brand){
-    const bi=document.getElementById('brandInput');
-    if(document.activeElement!==bi && !state.hasBrandSprite)bi.value=state.dialText??'KADRAN';
-  }
-  if(cfg.circuits){
-    const names=state.circuitNames||CIRCUIT_FILM.circuitNames;
-    [['tcTo',state.circuitTo],['tcFrom',state.circuitFrom],['tcN0',names[0]],['tcN1',names[1]],['tcN2',names[2]]].forEach(([id,v])=>{
-      const el=document.getElementById(id);
-      if(document.activeElement!==el)el.value=v??'';
-    });
-  }
-  const curT=(state.faceTheme&&state.faceTheme[idx])||0;
-  const curO=(state.faceOpt&&state.faceOpt[idx])||0;
-  document.getElementById('fcThemeLabel').textContent=cfg.tLabel||'';
-  const tSeg=document.getElementById('fcThemeSeg');
-  tSeg.innerHTML='';
-  tSeg.classList.toggle('many',(cfg.themes||[]).length>4);
-  (cfg.themes||[]).forEach((lbl,i)=>{
-    const b=document.createElement('button');
-    b.textContent=lbl;
-    if(curT===i)b.className='active';
-    b.onclick=()=>postState({fidx:idx,ftheme:i});
-    tSeg.appendChild(b);
-  });
-  document.getElementById('fcOptLabel').textContent=cfg.oLabel;
-  const oSeg=document.getElementById('fcOptSeg');
-  oSeg.innerHTML='';
-  oSeg.classList.toggle('many',cfg.opts.length>4);
-  // With two option rows, the saved number is first + second * (number of choices in the first row)
-  const two=!!cfg.opts2, n1=cfg.opts.length, first=two?curO%n1:curO, second=Math.floor(curO/n1);
-  const row=(seg,labels,cur,value)=>labels.forEach((lbl,i)=>{
-    const b=document.createElement('button');
-    b.textContent=lbl;
-    if(cur===i)b.className='active';
-    b.onclick=()=>postState({fidx:idx,fopt:value(i)});
-    seg.appendChild(b);
-  });
-  row(oSeg,cfg.opts,first,i=>two?i+second*n1:i);
-  const o2Seg=document.getElementById('fcOpt2Seg');
-  o2Seg.innerHTML='';
-  if(two){
-    document.getElementById('fcOpt2Label').textContent=cfg.o2Label;
-    row(o2Seg,cfg.opts2,second,i=>first+i*n1);
-  }
-}
-
-function toggleBootFace(){
-  const idx=state.face||0;
-  const next=(state.bootFace===idx)?-1:idx;
-  postState({bootFace:next});
-  toast(next>=0?('BOOT: '+state.faces[idx]):'BOOT: LAST USED');
-}
-
-function toggleFaceHide(){
-  const idx=state.face||0;
-  const hidden=!!(((state.hiddenMask||0)>>>idx)&1);
-  postState({fidx:idx,fhide:hidden?0:1});
-  toast(hidden?'SHOWN IN ROTATION':'HIDDEN FROM BUTTON');
-}
-
-function saveMetroCode(){
-  const raw=(document.getElementById('metroCodeInput').value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3);
-  postState({mcode:raw});
-  toast(raw?'CODE: '+raw:'CODE REMOVED');
-}
-
-function saveCircuit(key,el){
-  // A date that is only half typed reads as empty, so wait for the rest
-  if(el.validity&&el.validity.badInput)return;
-  const date=el.type==='datetime-local';
-  const v=date?el.value.slice(0,16):el.value.trim().toUpperCase().replace(/[^\x20-\x7E]|["\\]/g,'').slice(0,18);
-  if(date&&v&&!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(v)){toast('DATE NOT VALID');return;}
-  postState({[key]:v});
-  toast(v?'SAVED':date?'ROW OFF':'NAME REMOVED');
-}
-
-function resetCircuits(){
-  const f=CIRCUIT_FILM;
-  postState({tcto:f.circuitTo,tcfrom:f.circuitFrom,tcn0:f.circuitNames[0],tcn1:f.circuitNames[1],tcn2:f.circuitNames[2]});
-  toast('RESET TO THE FILM');
-}
-
-async function saveBrandLabel(){
-  const val=(document.getElementById('brandInput').value||'').trim();
-  // Empty removes the label from the dial
-  if(!val){await postState({dtxt:''});toast('LABEL REMOVED');return;}
-  // Pure ASCII -> fast crisp bitmap text
-  if(/^[\x20-\x7E]+$/.test(val)){
-    await postState({dtxt:val.toUpperCase().slice(0,10)});
-    toast('LABEL: '+val.toUpperCase().slice(0,10));
-    return;
-  }
-  // Contains emoji / Unicode -> render 80x18 RGB565 sprite with 0x0001 transparency key
-  const c=document.createElement('canvas');
-  c.width=80;c.height=18;
-  const g=c.getContext('2d');
-  g.clearRect(0,0,80,18);
-  // Pick legible text color for current face theme (light dials -> dark ink, dark dials -> warm ivory)
-  const f=state.face||0, th=(state.faceTheme&&state.faceTheme[f])||0;
-  const lightDial=(f===6 && th!==1) || (f===1 && [1,2,7,8,9,11].includes(th));
-  g.fillStyle=lightDial?'#191816':'#F5EFE2';
-  g.font='bold 14px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-  g.textAlign='center';g.textBaseline='middle';
-  g.fillText(val,40,10);
-  const d=g.getImageData(0,0,80,18).data;
-  const out=new Uint8Array(80*18*2);
-  for(let i=0,j=0;i<d.length;i+=4,j+=2){
-    if(d[i+3]<96){
-      out[j]=0x01;out[j+1]=0x00; // transparent key 0x0001
-    }else{
-      let rgb=((d[i]&0xF8)<<8)|((d[i+1]&0xFC)<<3)|(d[i+2]>>3);
-      if(rgb===0x0001)rgb=0x0000;
-      out[j]=rgb&0xFF;out[j+1]=(rgb>>8)&0xFF;
-    }
-  }
-  if(demoMode){state.hasBrandSprite=true;toast('LABEL SET (DEMO)');return;}
-  try{
-    const fd=new FormData();
-    fd.append('b',new Blob([out],{type:'application/octet-stream'}),'brand.bin');
-    const res=await fetch('/api/brand',{method:'POST',body:fd});
-    if(!res.ok)throw new Error();
-    state.hasBrandSprite=true;
-    toast('DIAL LABEL SET!');
-  }catch(_){toast('LABEL FAILED');}
-}
-
-function resetBrandLabel(){
-  document.getElementById('brandInput').value='KADRAN';
-  postState({dtxt:'KADRAN'});
-  toast('RESET TO KADRAN');
-}
-
-async function postState(params){
-  if(demoMode){
-    if('face' in params)state.face=+params.face;
-    if('twelve' in params)state.twelve=!!+params.twelve;
-    if('motion' in params)state.motion=!!+params.motion;
-    if('wifi' in params && state.wifiConfigured){state.wifiAuto=!!+params.wifi;state.wifiStatus=state.wifiAuto?'WAIT':'OFF';}
-    if('ssid' in params){state.wifiConfigured=state.wifiAuto=true;state.wifiStatus='WAIT';}
-    if('forget' in params){state.wifiConfigured=state.wifiAuto=false;state.wifiStatus='USB';}
-    if('rotation' in params)state.rotation=(+params.rotation)&3;
-    if('overlay' in params)state.overlay=+params.overlay;
-    if('bootFace' in params)state.bootFace=+params.bootFace;
-    if('fidx' in params){
-      const fi=+params.fidx;
-      if('ftheme' in params)state.faceTheme[fi]=+params.ftheme;
-      if('fopt' in params)state.faceOpt[fi]=+params.fopt;
-      if('fhide' in params){
-        if(+params.fhide)state.hiddenMask|=(1<<fi);
-        else state.hiddenMask&=~(1<<fi);
-      }
-    }
-    if('tcto' in params)state.circuitTo=params.tcto;
-    if('tcfrom' in params)state.circuitFrom=params.tcfrom;
-    state.circuitNames=(state.circuitNames||CIRCUIT_FILM.circuitNames).map((n,i)=>params['tcn'+i]??n);
-    if('mcode' in params)state.metroCode=params.mcode;
-    if('dtxt' in params){state.dialText=params.dtxt;state.hasBrandSprite=false;}
-    renderState();
-    return;
-  }
-  try{
-    const body=new URLSearchParams(params);
-    const res=await fetch('/api/state',{method:'POST',body});
-    if(res.ok){state=await res.json();renderState();}
-  }catch(_){toast('CONNECTION LOST');}
-}
-
-function setOverlay(v){postState({overlay:v});}
-function randomFace(){
-  const next=Math.floor(Math.random()*state.faces.length);
-  postState({face:next});
-  toast('FACE: '+state.faces[next]);
-}
-
-function hhmm(min){
-  if(min==null||min<0)return '--:--';
-  const p=n=>String(n).padStart(2,'0');
-  let h=Math.floor(min/60);
-  if(state.twelve)h=(h+11)%12+1;
-  return p(h)+':'+p(min%60);
-}
-function renderSky(){
-  const lit=Math.round((state.moonLit||0)*100);
-  let text='MOON '+lit+'%';
-  if(state.located){
-    text=state.sunPolar>0?'SUN UP ALL DAY':state.sunPolar<0?'SUN DOWN ALL DAY':
-      '\u2191'+hhmm(state.sunRise)+' \u2193'+hhmm(state.sunSet);
-    text+=' \u00b7 '+lit+'%';
-  }
-  document.getElementById('skyReadout').textContent=text;
-  const la=document.getElementById('latInput'),lo=document.getElementById('lonInput');
-  if(state.located && document.activeElement!==la && document.activeElement!==lo){
-    la.value=state.lat;lo.value=state.lon;
-  }
-}
-function saveLocation(){
-  const la=parseFloat(document.getElementById('latInput').value.replace(',','.'));
-  const lo=parseFloat(document.getElementById('lonInput').value.replace(',','.'));
-  if(!(la>=-90&&la<=90)){toast('LATITUDE: -90 TO 90');return;}
-  if(!(lo>=-180&&lo<=180)){toast('LONGITUDE: -180 TO 180');return;}
-  if(demoMode){state.located=true;state.lat=la;state.lon=lo;renderState();toast('LOCATION SAVED');return;}
-  postState({loc:la.toFixed(4)+','+lo.toFixed(4)});
-  toast('LOCATION SAVED');
-}
-function clearLocation(){
-  document.getElementById('latInput').value='';
-  document.getElementById('lonInput').value='';
-  if(demoMode){state.located=false;renderState();toast('LOCATION CLEARED');return;}
-  postState({loc:''});
-  toast('LOCATION CLEARED');
-}
-
-function syncPhoneTime(){
+// ---------- Screens
+const seg=(id,items,on)=>'<div class="seg" data-seg="'+id+'">'+items.map((t,i)=>'<button aria-pressed="'+(i===on)+'" data-i="'+i+'">'+t+'</button>').join('')+'</div>';
+const sw=(id,on,name)=>'<button class="sw" role="switch" aria-checked="'+!!on+'" aria-label="'+name+'" data-sw="'+id+'"></button>';
+const shown=()=>NAMES.map((_,i)=>i).filter(i=>!S.hidden.includes(i));
+const VIEW={
+faces(){
+  const f=S.face,c=FACE_CFG[f],two=c&&c.opts2,n=c?c.opts.length:1,o=S.opts[f];let h='';
+  h+='<section><div class="strip" id="strip">'+shown().map(i=>'<button class="th" aria-pressed="'+(i===f)+'" data-face="'+i+'"><canvas width="240" height="240" data-f="'+i+'"></canvas>'+NAMES[i]+'</button>').join('')+'</div></section>';
+  if(c&&c.themes)h+='<section><div class="head"><h2>Colour</h2></div><div class="strip">'+c.themes.map((t,i)=>'<button class="th" aria-pressed="'+(i===S.themes[f])+'" data-theme="'+i+'"><canvas width="240" height="240" data-f="'+f+'" data-t="'+i+'"></canvas>'+cap(t)+'</button>').join('')+'</div></section>';
+  if(c)h+='<section><div class="head"><h2>'+cap(c.oLabel)+'</h2></div>'+seg('o1',c.opts.map(cap),two?o%n:o)+'</section>';
+  if(two)h+='<section><div class="head"><h2>'+cap(c.o2Label)+'</h2></div>'+seg('o2',c.opts2.map(cap),Math.floor(o/n))+'</section>';
+  if(c&&c.metro)h+='<section><h2>City code</h2><p class="sub">Up to 3 letters. Empty shows the full date.</p><label class="f"><input type="text" data-in="code" maxlength="3" autocapitalize="characters" aria-label="City code" value="'+esc(S.code)+'"></label></section>';
+  if(c&&c.brand)h+='<section><h2>Name on the dial</h2><p class="sub">Letters or emoji. Empty removes it.</p><label class="f"><input type="text" data-in="dial" maxlength="10" aria-label="Name on the dial" value="'+esc(W.brand?brandText:S.dial)+'"'+(W.brand&&!brandText?' placeholder="Your emoji label"':'')+'></label></section>';
+  if(c&&c.circuits)h+='<section><h2>Dates and names</h2><p class="sub">Empty switches a row or a name off.</p><label class="f">Top date<input type="datetime-local" data-in="to" value="'+esc(S.to)+'"></label><label class="f">Bottom date<input type="datetime-local" data-in="from" value="'+esc(S.from)+'"></label>'+S.rows.map((r,i)=>'<label class="f">'+['Top','Middle','Bottom'][i]+' name<input type="text" maxlength="18" data-in="rows'+i+'" value="'+esc(r)+'"></label>').join('')+'<div class="btns"><button class="btn" data-act="film">Back to the film</button></div></section>';
+  if(f===MINE)h+='<section><h2>Your own face</h2><p class="sub">A drawing, a photo or a short clip.</p><div class="btns"><button class="btn main" data-go="draw">Draw or add a photo</button></div></section>';
+  h+='<section><div class="head"><h2>This face</h2><button data-act="any">Surprise me</button></div><div class="row"><div><b>Start with this face</b><span class="sub">When the watch gets power. Otherwise it shows the last one.</span></div>'+sw('start',S.start===f,'Start with this face')+'</div><div class="row"><div><b>Include it for the button</b><span class="sub">A tap on the watch can stop here</span></div>'+sw('inc',!S.hidden.includes(f),'Include it for the button')+'</div><div class="btns"><button class="btn" data-act="all">Choose the faces for the button</button></div></section>';
+  return h},
+draw(){
+  const t=[['pen','Pen'],['marker','Marker'],['neon','Neon'],['spray','Spray'],['pixel','Pixel'],['fill','Fill'],['erase','Erase'],['stamp','Emoji']];
+  return '<section><div class="tools">'+t.map(([k,n])=>'<button aria-pressed="'+(pen.tool===k)+'" data-tool="'+k+'">'+ic(k)+n+'</button>').join('')+'</div>'
+  +(pen.tool==='stamp'?'<div class="chips">'+['🔥','⭐','❤️','😀','👾','🌙','⚡','🎵','☕','🐱','🍕','🚀'].map(e=>'<button data-em="'+e+'" style="font-size:22px'+(pen.em===e?';box-shadow:inset 0 0 0 3px var(--ink)':'')+'">'+e+'</button>').join('')+'</div><div class="btns"><input type="text" id="em" maxlength="8" value="'+esc(pen.em)+'" aria-label="Any emoji"><button class="btn" data-act="sticker">Place and turn</button></div>':'')
+  +'<div class="cols">'+['#ffffff','#000000','#df4523','#f59e0b','#facc15','#84cc16','#10b981','#06b6d4','#3b82f6','#a855f7','#ec4899','#f9a8d4','#94a3b8'].map(c=>'<button aria-pressed="'+(pen.color===c)+'" aria-label="'+c+'" data-col="'+c+'" style="background:'+c+'"></button>').join('')+'<label aria-label="Another colour"><input type="color" id="anyc" value="#df4523"></label></div>'
+  +'<label class="f" style="margin:0">Size<input type="range" id="size" min="2" max="36" value="'+pen.size+'"></label></section>'
+  +'<section><div class="head"><h2>Mirror</h2></div>'+seg('sym',['Off','4 ways','8 ways'],[1,4,8].indexOf(pen.sym))+'</section>'
+  +'<section><div class="head"><h2>Time on the drawing</h2></div>'+seg('overlay',['Off','Bottom','Top'],S.overlay)+'</section>'
+  +'<section><div class="row"><div><b>Draw live</b><span class="sub">Every line shows on the watch at once. “Keep on watch” saves the drawing.</span></div>'+sw('live',pen.live,'Draw live')+'</div><div class="btns"><label class="btn" style="cursor:pointer">Add a photo, GIF or video<input type="file" accept="image/*,video/*" id="media" hidden></label></div></section>'},
+day(){
+  const live=timer&&timer.end>Date.now()-60000;let h='<section><div class="head"><h2>Timer</h2>'+(live?'<button data-act="stop">Stop</button>':'')+'</div>';
+  h+=live?'<div style="font:400 72px/1 \'Jersey 10\',monospace" id="left">'+clock(timer.end-Date.now())+'</div><p class="sub">The ring on the watch shows it too.</p>':'<div class="seg even">'+[1,5,15,25,45].map(m=>'<button data-min="'+m+'">'+m+' min</button>').join('')+'</div>';
+  h+='</section><section><div class="head"><h2>Send a note</h2></div><form id="nf" style="display:flex;gap:8px"><input type="text" id="noteIn" maxlength="40" placeholder="Shows for 20 seconds" aria-label="Note" value="'+esc(draft)+'"><button class="btn main">Send</button></form><div class="chips">'+['Coffee break','In a meeting','Back soon','Dinner is ready'].map(t=>'<button data-note="'+t+'">'+t+'</button>').join('')+'</div></section>';
+  h+='<section><div class="head"><h2>Reminders</h2>'+(S.plan.length<12?'<button data-act="addplan">Add</button>':'')+'</div><p class="sub">'+(S.plan.length?'The watch shows each one on time, also when the Hub is off. Tap its button to clear it.':'For example, a call at 10:30 on weekdays. The watch shows it on time, also when the Hub is off.')+'</p>'+S.plan.map((r,i)=>'<div class="row"><button data-edit="plan'+i+'" style="flex:1;text-align:left"><b>'+esc(r.t)+'</b><span class="sub">'+hhmm(r.at)+' '+days(r.days)+'</span></button>'+sw('plan'+i,r.on,esc(r.t))+'</div>').join('')+'</section>';
+  const l=S.sched.list,tone=['#f2c14e','#e4683a','#3b4a8c','#4f9d8f','#a8527a','#6b6b73'];
+  const parts=[];let cur=l.length-1,at=0;l.forEach((x,i)=>{if(x.at>at)parts.push([cur,x.at-at]);cur=i;at=x.at});parts.push([cur,1440-at]);
   const d=new Date();
-  const p=n=>String(n).padStart(2,'0');
-  const stamp=''+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds());
-  // POSIX TZ sign is inverted from JS getTimezoneOffset()
-  const off=d.getTimezoneOffset();
-  const sign=off>=0?'+':'-';
-  const abs=Math.abs(off);
-  const zone='LOC'+sign+Math.floor(abs/60)+':'+p(abs%60);
-  postState({zone,time:stamp});
-  toast('TIME SYNCED');
+  h+='<section><div class="head"><h2>Faces through the day</h2>'+sw('sched',S.sched.on,'Faces through the day')+'</div>'+(S.sched.on&&l.length?'<div class="day" aria-hidden="true">'+parts.map(([i,m])=>'<div style="width:'+m/14.4+'%;background:'+tone[i%6]+';color:'+(i%6===0?'#111':'#fff')+'">'+(m>200?NAMES[l[i].face]:'')+'</div>').join('')+'<i style="left:'+(d.getHours()*60+d.getMinutes())/14.4+'%"></i></div><div class="hours"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>'+l.map((x,i)=>'<div class="row"><canvas width="240" height="240" data-f="'+x.face+'" style="width:44px;height:44px;border-radius:50%"></canvas><button data-edit="sched'+i+'" style="flex:1;text-align:left"><b>'+NAMES[x.face]+'</b><span class="sub">From '+hhmm(x.at)+['',', Saver on',', Saver off'][x.saver]+'</span></button><button class="txt" style="margin:0" data-edit="sched'+i+'">Change</button></div>').join('')+''+(l.length<8?'<div class="btns"><button class="btn" data-act="addsched">Add a time</button></div>':''):'<p class="sub">The watch can change its face at the times you choose, also when the Hub is off.</p>'+(S.sched.on?'<div class="btns"><button class="btn" data-act="addsched">Add a time</button></div>':''))+'</section>';
+  return h},
+watch(){
+  return '<section><h2>On the watch too</h2><p class="sub" style="margin-bottom:6px">The same settings as in the menu of the watch. A change in one place shows in the other.</p>'
+  +'<div class="row">'+ic('saver')+'<div><b>Saver</b><span class="sub">'+(S.saver?'Saving battery: no animation, and the Hub stops after 3 quiet minutes':'Longer battery, no animation')+'</span></div>'+sw('saver',S.saver,'Saver')+'</div>'
+  +'<div class="row" style="flex-wrap:wrap">'+ic('rotate')+'<div><b>Rotate</b></div>'+seg('rot',['0°','90°','180°','270°'],S.rot)+'</div>'
+  +'<div class="row">'+ic('faces')+'<div><b>Clock</b></div>'+seg('twelve',['24 h','12 h'],S.twelve?1:0)+'</div></section>'
+  +'<section><h2>Time and place</h2><div class="row"><div><b>Time Sync</b><span class="sub">'+(!S.net?'Save your Wi-Fi first':!S.sync?'Off. The watch keeps its own time':W.wifi==='OK'?'Working. Checks '+(S.saver?'once a day':'every 6 hours'):W.wifi==='RETRY'?'The last check failed. Tries again after the Hub stops':'Gets the time after the Hub stops')+'</span></div>'+sw('sync',S.sync&&S.net,'Time Sync')+'</div>'
+  +'<div class="row"><div><b>Use the time of this phone</b><span class="sub">'+(Math.abs(W.off)>60?'The watch is '+ago(Math.abs(W.off))+(W.off>0?' behind':' ahead'):'Sets the clock and the time zone, with summer time')+'</span></div><button class="btn" data-act="phone">Set</button></div>'
+  +'<label class="f">City, for sunrise and sunset<select id="city"><option>None</option>'+CITIES.map(c=>'<option'+(c[0]===S.place?' selected':'')+'>'+c[0]+'</option>').join('')+'<option'+(S.place==='Other'?' selected':'')+'>Other</option></select></label>'
+  +(S.place==='Other'?'<div class="btns"><input type="number" step="any" data-in="lat" aria-label="Latitude" value="'+S.lat+'"><input type="number" step="any" data-in="lon" aria-label="Longitude" value="'+S.lon+'"></div>':'')+'</section>'
+  +'<section><h2>Connection</h2><div class="row">'+ic('wifi')+'<div><b>'+(S.net?esc(S.net):'No Wi-Fi saved')+'</b><span class="sub">'+(S.net?''+(W.own?'The watch did not find it. Your phone is on KADRAN-HUB':'The Hub opens at kadran.local')+'':'The watch makes its own network, KADRAN-HUB')+'</span></div><button class="btn" data-act="wifi">'+(S.net?'Change':'Add')+'</button></div>'
+  +'<div class="row"><div><b>Stop the Hub</b><span class="sub">Turns the radio off. Start it again on the watch.</span></div><button class="btn" data-act="off">Stop</button></div></section>'
+  +'<section><h2>Safe copy</h2><p class="sub">Keep your settings, reminders and drawing in a file on the phone, and put them back later. The Wi-Fi password and clips are not in it.</p><div class="btns"><button class="btn" data-act="copy">Save a copy</button><label class="btn" style="cursor:pointer">Put back<input type="file" id="back" accept=".json,application/json" hidden></label></div></section>'+facts()}
+};
+const facts=()=>{const l=[];if(W.asleep>=0)l.push('The watch slept '+W.asleep+'% of the time before the Hub started.');if(W.hours>0)l.push('Its clock was '+Math.abs(W.drift/1000).toFixed(1)+' s '+(W.drift>=0?'slow':'fast')+' after '+(+W.hours).toFixed(1)+' hours.');return l.length?'<section><h2>Battery and clock</h2><p class="sub">'+l.join(' ')+'</p></section>':''};
+const ago=s=>s<5400?Math.round(s/60)+' min':s<172800?Math.round(s/3600)+' hours':Math.round(s/86400)+' days';
+function side(){
+  const d=new Date(),n=S.plan.filter(r=>r.on&&r.days>>d.getDay()&1&&r.at>d.getHours()*60+d.getMinutes()).sort((a,b)=>a.at-b.at)[0];
+  $('side').innerHTML='<b>'+NAMES[S.face]+'</b>'+(tab==='day'?(n?'<span>Next: '+esc(n.t)+'</span><span>'+hhmm(n.at)+'</span>':'<span>No more reminders today</span>'):'<span>Saver '+(S.saver?'on':'off')+'</span><span>'+(S.twelve?'12':'24')+'-hour clock</span><span>'+(S.net?'Wi-Fi: '+esc(S.net):'Own network')+'</span>');
 }
+let lastKey='';
+function render(){
+  const a=document.activeElement,keepId=a&&a.dataset&&a.dataset.in,tr=$('tray'),st=$('strip'),x=st?st.scrollLeft:null,inner=[...tr.querySelectorAll('.strip,.chips')].map(e=>e.scrollLeft),key=tab+S.face,y=tr.scrollTop;
+  $('app').className='app '+(tab==='draw'?'draw':tab==='faces'?'':'small');
+  $('name').textContent=NAMES[S.face];
+  if(!(keepId&&key===lastKey)){tr.innerHTML=W.ready?VIEW[tab]():'<h2>Looking for the watch</h2><p class="sub">Is the Hub on? On the watch, hold the button, then hold again on HUB.</p>';if(key===lastKey){tr.scrollTop=y;[...tr.querySelectorAll('.strip,.chips')].forEach((e,i)=>e.scrollLeft=inner[i]||0)}else tr.scrollTop=0;}
+  $('nav').innerHTML=[['faces','Faces'],['draw','Draw'],['day','Day'],['watch','Watch']].map(([k,n])=>'<button data-go="'+k+'"'+(k===tab?' aria-current="page"':'')+'>'+ic(k)+n+'</button>').join('');
+  if(tab==='faces'&&key!==lastKey){const s=$('strip'),b=s&&s.querySelector('[aria-pressed=true]');if(b)s.scrollLeft=x===null?b.offsetLeft-s.clientWidth/2+34:x,b.scrollIntoView&&(s.scrollLeft=b.offsetLeft-s.clientWidth/2+34)}
+  lastKey=key;side();badge();thumbs();ground();last=0;tick.d=-9999;hist()}
+const step=d=>{if(!W.ready)return;const l=shown();let i=l.indexOf(S.face);set({face:l[(i+d+l.length)%l.length]??0})};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 
-async function sendPing(preset){
-  const el=document.getElementById('pingInput');
-  const text=(preset||el.value||'').trim();
-  if(!text){toast('TYPE A MESSAGE FIRST');return;}
-  if(preset)el.value=preset;
-  if(demoMode){toast('PING: '+text);return;}
+// ---------- Drawing
+const pen={tool:'pen',color:'#facc15',size:8,sym:1,em:'🔥',live:true},pad=document.createElement('canvas');pad.width=pad.height=240;const g=pad.getContext('2d',{willReadFrequently:true});
+let undo=[],redo=[],drawing=false,lp=null,artDirty=true,drawn=false,clip=null,dirty=null,patching=false,uploading=false,brandText='';
+g.fillStyle='#000';g.fillRect(0,0,240,240);
+const snap=()=>g.getImageData(0,0,240,240),arr=new Uint16Array(57600);undo.push(snap());
+const pack=(d,out)=>{for(let i=0,j=0;i<out.length;i++,j+=4)out[i]=(d[j]>>3<<11|d[j+1]>>2<<5|d[j+2]>>3);return out};
+function putArt(){
+  if(clip){const f=clip.frames[S.saver?0:Math.floor(performance.now()/1000*clip.fps)%clip.frames.length],w=Math.sqrt(f.length),z=240/w;for(let y=0;y<240;y++)for(let x=0;x<240;x++)arr[y*240+x]=f[(y/z|0)*w+(x/z|0)];F.art(arr);artDirty=true;return}
+  if(!artDirty)return;F.art(pack(snap().data,arr));artDirty=false}
+const hist=()=>{$('undo').disabled=undo.length<2;$('redo').disabled=!redo.length};
+const done=()=>{undo.push(snap());if(undo.length>25)undo.shift();redo=[];hist();tick.d=-9999};
+// Remember which part changed, and send only that part
+function mark(x=0,y=0,w=240,h=240){
+  artDirty=true;drawn=true;const a=Math.max(0,Math.floor(x)),b=Math.max(0,Math.floor(y)),c=Math.min(240,Math.ceil(x+w)),d=Math.min(240,Math.ceil(y+h));if(c<=a||d<=b)return;
+  dirty=dirty?[Math.min(dirty[0],a),Math.min(dirty[1],b),Math.max(dirty[2],c),Math.max(dirty[3],d)]:[a,b,c,d];flushPatch()}
+// A clip and a drawing cannot both be there. The first line ends the clip.
+const start=()=>{if(clip){clip=null;mark()}};
+const form=(bytes,name)=>{const f=new FormData();f.append('file',new Blob([bytes],{type:'application/octet-stream'}),name);return{method:'POST',body:f}};
+async function flushPatch(){
+  if(!pen.live||!dirty||patching||DEMO||!link.online||uploading)return;
+  patching=true;const r=dirty;dirty=null;const w=r[2]-r[0],h=r[3]-r[1],out=new Uint8Array(8+w*h*2);
+  new Uint16Array(out.buffer,0,4).set([r[0],r[1],w,h]);pack(g.getImageData(r[0],r[1],w,h).data,new Uint16Array(out.buffer,8));
+  let ok=true;
+  try{await call('/api/patch',form(out,'p.bin'),8000);if(!('face'in link.queue))S.face=MINE;W.clip=false;heard()}
+  catch{ok=false;dirty=dirty?[Math.min(dirty[0],r[0]),Math.min(dirty[1],r[1]),Math.max(dirty[2],r[2]),Math.max(dirty[3],r[3])]:r;missed()}
+  patching=false;if(dirty)ok?flushPatch():setTimeout(flushPatch,1000);
+}
+const to=s=>{clip=null;g.putImageData(s,0,0);mark();tick.d=-9999;hist()};
+$('undo').onclick=()=>{redo.push(undo.pop());to(undo.at(-1))};$('redo').onclick=()=>{const s=redo.pop();undo.push(s);to(s)};
+$('clear').onclick=()=>{clip=null;g.fillStyle='#000';g.fillRect(0,0,240,240);mark();done()};
+$('save').onclick=keepArt;
+async function upload(path,bytes,name,ms){uploading=true;while(patching)await pause(30);try{const j=await call(path,form(bytes,name),ms);heard();return j||true}catch{missed();return null}finally{uploading=false}}
+async function keepArt(){
+  if(clip)return say('This clip is already on the watch');
+  const b=$('save');b.disabled=true;b.textContent='Saving';
+  const ok=await upload('/api/canvas',new Uint8Array(pack(snap().data,new Uint16Array(57600)).buffer),'canvas.bin',25000);
+  b.disabled=false;b.textContent='Keep on watch';
+  if(ok){dirty=null;W.art=true;S.face=MINE;say('Kept. The watch shows it, also after a restart.')}else say('Not saved. The link is weak, so try again.');
+  return !!ok}
+async function loadArt(){
   try{
-    await fetch('/api/ping',{method:'POST',body:new URLSearchParams({text,sec:20})});
-    toast('SENT TO WATCH!');
-  }catch(_){toast('PING FAILED');}
-}
+    if(W.clip){const b=await call('/api/frame');if(b&&!drawn)clip={fps:1,frames:[new Uint16Array(b)]}}
+    const b=await call('/api/canvas',{},15000);
+    if(b&&b.byteLength===115200&&!drawn){const a=new Uint16Array(b),im=g.createImageData(240,240),d=im.data;for(let i=0,j=0;i<57600;i++,j+=4){const v=a[i];d[j]=(v>>11)*255/31;d[j+1]=(v>>5&63)*255/63;d[j+2]=(v&31)*255/31;d[j+3]=255}g.putImageData(im,0,0);undo=[snap()]}
+    artDirty=true;render();
+  }catch{missed();if(!drawn)setTimeout(loadArt,3000)}}
+async function loadBrand(){try{const b=await call('/api/brand');if(b)F.brand(new Uint16Array(b));thumbs()}catch{}}
+const spots=p=>Array.from({length:pen.sym},(_,i)=>{const a=i*2*Math.PI/pen.sym,c=Math.cos(a),s=Math.sin(a),x=p.x-120,y=p.y-120;return{x:120+x*c-y*s,y:120+x*s+y*c}});
+function line(a,b){const A=spots(a),B=spots(b),r=pen.size*1.5+14;A.forEach((p,i)=>{const q=B[i];g.save();g.lineCap='round';
+  if(pen.tool==='pixel'){const z=Math.max(2,Math.round(pen.size/2)*2),n=Math.max(1,Math.ceil(Math.hypot(q.x-p.x,q.y-p.y)/2));g.fillStyle=pen.color;for(let k=0;k<=n;k++)g.fillRect(Math.floor((p.x+(q.x-p.x)*k/n)/z)*z,Math.floor((p.y+(q.y-p.y)*k/n)/z)*z,z,z)}
+  else if(pen.tool==='spray'){g.fillStyle=pen.color;for(let k=0;k<pen.size*2;k++){const t=Math.random()*7,d=Math.sqrt(Math.random())*pen.size*1.4;g.fillRect(Math.round(q.x+Math.cos(t)*d),Math.round(q.y+Math.sin(t)*d),1.5,1.5)}}
+  else{g.lineWidth=pen.size;g.strokeStyle=pen.tool==='erase'?'#000':pen.color;if(pen.tool==='marker')g.globalAlpha=.35;if(pen.tool==='neon'){g.shadowColor=pen.color;g.shadowBlur=10}g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.stroke();if(pen.tool==='neon'){g.shadowBlur=0;g.strokeStyle='#fff';g.lineWidth=Math.max(1.5,pen.size*.35);g.stroke()}}
+  g.restore();mark(Math.min(p.x,q.x)-r,Math.min(p.y,q.y)-r,Math.abs(q.x-p.x)+2*r,Math.abs(q.y-p.y)+2*r)})}
+function flood(x,y){x|=0;y|=0;const im=snap(),d=im.data,o=(y*240+x)*4,t=[d[o],d[o+1],d[o+2]],n=[1,3,5].map(i=>parseInt(pen.color.slice(i,i+2),16)),seen=new Uint8Array(57600),st=[y*240+x];while(st.length){const p=st.pop();if(seen[p])continue;const k=p*4;if(Math.abs(d[k]-t[0])+Math.abs(d[k+1]-t[1])+Math.abs(d[k+2]-t[2])>60)continue;seen[p]=1;d[k]=n[0];d[k+1]=n[1];d[k+2]=n[2];const c=p%240;if(c)st.push(p-1);if(c<239)st.push(p+1);if(p>239)st.push(p-240);if(p<57360)st.push(p+240)}g.putImageData(im,0,0);mark()}
+const emoji=(c,x,y,px,turn=0)=>{c.save();c.translate(x,y);c.rotate(turn*Math.PI/180);c.font=px+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(pen.em,0,px*.05);c.restore()};
+const pk=$('puck'),at=(e,el)=>{const r=el.getBoundingClientRect();return{x:(e.clientX-r.left)*240/r.width,y:(e.clientY-r.top)*240/r.height}};let sx=null;
+pk.onpointerdown=e=>{
+  if(tab!=='draw'){sx=e.clientX;return}
+  if(!W.ready||drawing)return;
+  e.preventDefault();const p=at(e,$('live'));if(p.x<0||p.y<0||p.x>=240||p.y>=240)return;start();
+  if(pen.tool==='fill'){flood(p.x,p.y);return done()}
+  if(pen.tool==='stamp'){const z=16+pen.size*3.4;spots(p).forEach(q=>{emoji(g,q.x,q.y,z);mark(q.x-z,q.y-z,2*z,2*z)});return done()}
+  pk.setPointerCapture(e.pointerId);drawing=true;lp=p;line(p,{x:p.x+.1,y:p.y})};
+pk.onpointermove=e=>{if(drawing){const l=e.getCoalescedEvents?.();for(const q of l?.length?l:[e]){const p=at(q,$('live'));line(lp,p);lp=p}}};
+const end=()=>{if(drawing){drawing=false;done()}};pk.onpointerup=pk.onpointercancel=end;
+addEventListener('pointerup',e=>{if(sx!==null&&tab==='faces'&&W.ready){const d=e.clientX-sx;if(Math.abs(d)>40)step(d<0?1:-1)}sx=null});
+pk.addEventListener('touchmove',e=>{if(tab==='draw')e.preventDefault()},{passive:false});
 
-async function clearPing(){
-  document.getElementById('pingInput').value='';
-  if(demoMode){toast('PING CLEARED');return;}
+// ---------- Photos, GIFs and videos
+const media={};
+async function openMedia(file){
+  Object.assign(media,{kind:/^video/.test(file.type)?'video':/gif/i.test(file.type)||/\.gif$/i.test(file.name)?'gif':'photo',x:0,y:0,zoom:1,from:0,len:2.5,fps:10,src:null});
   try{
-    await fetch('/api/ping',{method:'POST',body:new URLSearchParams({text:''})});
-    toast('PING CLEARED');
-  }catch(_){toast('CLEAR FAILED');}
+    if(media.kind==='video'){const v=document.createElement('video');v.muted=v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(file);await once(v,'loadeddata');media.src=v;media.w=v.videoWidth;media.h=v.videoHeight;media.max=Math.max(0,v.duration-.5)||0}
+    else if(media.kind==='gif'){media.gif=new Uint8Array(await file.arrayBuffer());const f=gifFrames(media.gif).next().value;media.src=f.canvas;media.w=f.canvas.width;media.h=f.canvas.height}
+    else{const i=new Image();i.src=URL.createObjectURL(file);await i.decode();media.src=i;media.w=i.naturalWidth;media.h=i.naturalHeight}
+  }catch{return say('The phone cannot read this file')}
+  const clipy=media.kind!=='photo';
+  sheet(top2(clipy?'Your clip':'Your photo','Cancel')+'<canvas class="stage2" id="crop" width="240" height="240"></canvas><p class="sub" style="text-align:center">Move it with your finger</p><label class="f">Size<input type="range" data-md="zoom" min="1" max="4" step=".01" value="1"></label>'
+   +(media.kind==='video'?'<label class="f">Start<input type="range" data-md="from" min="0" max="'+media.max+'" step=".1" value="0"></label>':'')
+   +(clipy?'<label class="f">Length</label>'+seg('len',['1.5 s','2.5 s','4 s'],1)+'<label class="f">Pictures in a second</label>'+seg('fps',['8','10','12'],1):'')
+   +'<div class="btns"><button class="btn'+(clipy?'':' main')+'" data-act="stampMedia">'+(clipy?'Draw on one picture':'Use photo')+'</button>'+(clipy?'<button class="btn main" data-act="sendClip" id="sendClip">Send clip</button>':'')+'</div>');
+  const c=$('crop');let d=null;c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);d=[e.clientX-media.x,e.clientY-media.y]};c.onpointermove=e=>{if(d){media.x=e.clientX-d[0];media.y=e.clientY-d[1];showMedia()}};c.onpointerup=c.onpointercancel=()=>d=null;showMedia();
 }
-
-async function startTimer(sec){
-  if(demoMode){
-    state.timerActive=sec>0;state.timerRemainingMs=sec*1000;state.timerTotalMs=sec*1000;
-    renderState();toast(sec?('TIMER '+Math.round(sec/60)+'M'):'TIMER STOPPED');return;
-  }
+const once=(el,ev)=>new Promise((ok,no)=>{const t=setTimeout(no,8000);el.addEventListener(ev,()=>{clearTimeout(t);ok()},{once:true});el.addEventListener('error',no,{once:true})});
+function fit(c,size,src=media.src){const z=Math.max(size/media.w,size/media.h)*media.zoom,k=size/240;c.fillStyle='#000';c.fillRect(0,0,size,size);c.drawImage(src,(size-media.w*z)/2+media.x*k,(size-media.h*z)/2+media.y*k,media.w*z,media.h*z)}
+const showMedia=()=>{const c=$('crop');if(c)fit(c.getContext('2d'),240)};
+async function seek(t){const v=media.src,w=once(v,'seeked');v.currentTime=t;await w}
+async function sendClip(){
+  const b=$('sendClip');b.disabled=true;const c=document.createElement('canvas');c.width=c.height=120;const x=c.getContext('2d',{willReadFrequently:true}),frames=[],most=Math.min(40,Math.round(media.len*media.fps)),grab=src=>{fit(x,120,src);frames.push(pack(x.getImageData(0,0,120,120).data,new Uint16Array(14400)));b.textContent='Picture '+frames.length};
   try{
-    const res=await fetch('/api/timer',{method:'POST',body:new URLSearchParams({sec})});
-    if(res.ok){state=await res.json();renderState();toast(sec?'TIMER STARTED':'TIMER STOPPED');}
-  }catch(_){toast('TIMER FAILED');}
+    if(media.kind==='video'){const n=Math.max(2,Math.min(most,Math.floor((media.src.duration-media.from)*media.fps)||most));for(let i=0;i<n;i++){await seek(Math.min(media.src.duration-.02,media.from+i/media.fps));grab(media.src)}}
+    else{let t=0;for(const f of gifFrames(media.gif)){while(frames.length<most&&frames.length/media.fps<(t+f.ms)/1000)grab(f.canvas);t+=f.ms;if(frames.length>=most)break}}
+    const out=new Uint8Array(16+frames.length*28800),v=new DataView(out.buffer);out.set([75,68,78,49]);[120,120,frames.length,media.fps].forEach((n,i)=>v.setUint16(4+2*i,n,true));frames.forEach((f,i)=>out.set(new Uint8Array(f.buffer),16+i*28800));
+    b.textContent='Sending';const ok=await upload('/api/clip?size='+out.length,out,'clip.kdn',60000);
+    if(!ok)throw 0;clip={fps:media.fps,frames};W.clip=true;S.face=MINE;shut();render();say('The clip plays on the watch');
+  }catch{say('The clip did not arrive. Try again, or make it shorter.');b.disabled=false;b.textContent='Send clip'}
+}
+// A small GIF reader. Browsers have one, but not for a page from a watch.
+function* gifFrames(u){
+  let p=6;const u16=()=>(p+=2,u[p-2]|u[p-1]<<8),W=u16(),H=u16(),fl=u[p];p+=3;let gct=null;const table=n=>{const t=u.subarray(p,p+3*n);p+=3*n;return t};if(fl&128)gct=table(2<<(fl&7));
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});let ms=100,clear=-1,after=0;
+  while(p<u.length){const b=u[p++];
+    if(b===0x21){const k=u[p++];if(k===0xf9){const f=u[p+1];ms=(u[p+2]|u[p+3]<<8)*10;if(ms<20)ms=100;clear=f&1?u[p+4]:-1;after=f>>2&7}while(u[p])p+=u[p]+1;p++}
+    else if(b===0x2c){
+      const l=u16(),t=u16(),w=u16(),h=u16(),f=u[p++],ct=f&128?table(2<<(f&7)):gct,min=u[p++];let n=0;for(let q=p;u[q];q+=u[q]+1)n+=u[q];const data=new Uint8Array(n);let o=0;while(u[p]){data.set(u.subarray(p+1,p+1+u[p]),o);o+=u[p];p+=u[p]+1}p++;
+      const back=after===3?x.getImageData(0,0,W,H):null,im=x.getImageData(l,t,w,h),d=im.data,total=w*h,pre=new Int16Array(4096),suf=new Uint8Array(4096),st=new Uint8Array(4097),CL=1<<min,EOI=CL+1;let size=min+1,next=CL+2,old=-1,first=0,bits=0,acc=0,i=0;
+      const rows=[];if(f&64)for(const [s,e] of[[0,8],[4,8],[2,4],[1,2]])for(let y=s;y<h;y+=e)rows.push(y);
+      const put=v=>{if(i<total){const y=i/w|0,k=((rows.length?rows[y]:y)*w+i%w)*4;if(v!==clear&&ct){d[k]=ct[v*3];d[k+1]=ct[v*3+1];d[k+2]=ct[v*3+2];d[k+3]=255}i++}};
+      for(let q=0;q<CL;q++){pre[q]=-1;suf[q]=q}
+      for(let q=0;q<n||bits>=size;){while(bits<size&&q<n){acc|=data[q++]<<bits;bits+=8}if(bits<size)break;const code=acc&(1<<size)-1;acc>>>=size;bits-=size;
+        if(code===EOI)break;if(code===CL){size=min+1;next=CL+2;old=-1;continue}
+        if(old<0){put(code);old=first=code;continue}
+        let k=code,s=0;if(k>=next){st[s++]=first;k=old}while(k>=CL){st[s++]=suf[k];k=pre[k]}first=suf[k];st[s++]=first;while(s)put(st[--s]);
+        if(next<4096){pre[next]=old;suf[next++]=first;if(next===1<<size&&size<12)size++}old=code}
+      x.putImageData(im,l,t);yield{canvas:c,ms};
+      if(after===2)x.clearRect(l,t,w,h);else if(back)x.putImageData(back,0,0);
+    }else break}
+}
+// An emoji that you can move and turn
+const stk={x:120,y:120,size:80,turn:0};
+function sticker(){Object.assign(stk,{x:120,y:120,size:80,turn:0});start();
+  sheet(top2('Place '+esc(pen.em),'Cancel')+'<canvas class="stage2" id="stk" width="240" height="240"></canvas><label class="f">Size<input type="range" data-st="size" min="24" max="180" value="80"></label><label class="f">Turn<input type="range" data-st="turn" min="-180" max="180" value="0"></label><div class="btns"><button class="btn main" data-act="stick">Put it on the drawing</button></div>');
+  const c=$('stk');let d=null;c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);const p=at(e,c);d=[p.x-stk.x,p.y-stk.y]};c.onpointermove=e=>{if(d){const p=at(e,c);stk.x=p.x-d[0];stk.y=p.y-d[1];showStk()}};c.onpointerup=c.onpointercancel=()=>d=null;showStk()}
+const showStk=()=>{const c=$('stk').getContext('2d');c.drawImage(pad,0,0);emoji(c,stk.x,stk.y,stk.size,stk.turn)};
+
+// ---------- Emoji on the dial: a small picture of 80 x 18, because the watch has no emoji letters
+async function brandPicture(text){
+  const c=document.createElement('canvas');c.width=80;c.height=18;const x=c.getContext('2d'),f=S.face,th=S.themes[f],light=f===6&&th!==1||f===1&&[1,2,7,8,9,11].includes(th);
+  x.fillStyle=light?'#191816':'#f5efe2';x.font='bold 14px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(text,40,10);
+  const d=x.getImageData(0,0,80,18).data,out=new Uint16Array(1440);for(let i=0,j=0;i<1440;i++,j+=4){const v=d[j]>>3<<11|d[j+1]>>2<<5|d[j+2]>>3;out[i]=d[j+3]<96?1:v===1?0:v}
+  W.brand=true;F.brand(out);thumbs();last=0;
+  if(!await upload('/api/brand',new Uint8Array(out.buffer),'brand.bin',8000))say('The emoji did not arrive. Try again.');
 }
 
-function renderTimeSync(){
-  const on=document.getElementById('syncOn'),off=document.getElementById('syncOff');
-  on.classList.toggle('active',!!state.wifiAuto);
-  off.classList.toggle('active',!state.wifiAuto);
-  on.disabled=off.disabled=!state.wifiConfigured;
-  const often=state.motion?'every 6 hours':'once a day';
-  document.getElementById('syncSub').textContent=
-    !state.wifiConfigured?'Save your Wi-Fi below first':
-    !state.wifiAuto?'Off. Your Wi-Fi details stay saved':
-    state.wifiStatus==='OK'?'Working. Checks '+often:
-    state.wifiStatus==='RETRY'?'Last check failed. Tries again after the Hub stops':
-    'Gets the time after the Hub stops';
+// ---------- A safe copy of everything on the phone
+const PART=['face','themes','opts','hidden','start','saver','rot','twelve','overlay','place','lat','lon','code','dial','to','from','rows','plan','sched'];
+function copy(){const o={kadran:1,made:new Date().toLocaleDateString('en-CA')};PART.forEach(k=>o[k]=S[k]);if(W.art||drawn)o.art=pad.toDataURL('image/png');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='kadran-'+o.made+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);say('Copy made. Look in your downloads.')}
+async function putBack(file){
+  try{
+    const o=JSON.parse(await file.text());if(o.kadran!==1)throw 0;
+    const num=(v,a,b)=>{v=+v;if(!(v>=a&&v<=b))throw 0;return v},int=(v,a,b)=>num(v,a,b)|0,txt=(v,n)=>ascii(v).slice(0,n),when=v=>/^(\d{4}-\d\d-\d\dT\d\d:\d\d)?$/.test(v)?v:'';
+    const n={face:int(o.face,0,17),themes:S.themes.map((_,i)=>int(o.themes[i]??0,0,63)),opts:S.opts.map((_,i)=>int(o.opts[i]??0,0,63)),hidden:o.hidden.map(v=>int(v,0,17)),start:int(o.start,-1,17),saver:!!o.saver,rot:int(o.rot,0,3),twelve:!!o.twelve,overlay:int(o.overlay,0,2),
+      place:o.place==='None'?'None':cityAt(+o.lat,+o.lon),lat:num(o.lat,-90,90),lon:num(o.lon,-180,180),code:txt(o.code,3),dial:txt(o.dial,10),to:when(o.to),from:when(o.from),rows:[0,1,2].map(i=>txt(o.rows[i],18)),
+      plan:o.plan.slice(0,12).map(r=>({at:int(r.at,0,1439),days:int(r.days,1,127),on:!!r.on,t:txt(r.t,40)})).filter(r=>r.t),sched:{on:!!o.sched.on,list:o.sched.list.slice(0,8).map(x=>({at:int(x.at,0,1439),face:int(x.face,0,17),saver:int(x.saver,0,2)}))}};
+    let im=null;if(o.art){im=new Image();im.src=String(o.art).startsWith('data:image/png')?o.art:'';await im.decode()}
+    if(im){clip=null;g.drawImage(im,0,0,240,240);artDirty=drawn=true;done();if(!await keepArt())return}
+    set(n);say('Your copy is back on the watch');
+  }catch{say('This file is not a copy from a Kadran watch')}
 }
 
-async function saveWifi(){
-  const ssid=document.getElementById('wifiSsid').value.trim();
-  const pass=document.getElementById('wifiPass').value;
-  if(!ssid || pass.length<8){toast('NEED SSID + 8+ CHAR PASS');return;}
-  await postState({ssid,pass});
-  document.getElementById('wifiPass').value='';
-  toast('WI-FI SAVED');
+// ---------- Sheets
+const sheet=h=>{$('sheetIn').innerHTML=h;$('sheet').classList.add('open');$('sheetIn').scrollTop=0;thumbs()},shut=()=>{$('sheet').classList.remove('open');$('sheetIn').innerHTML='';if(media.src?.src)URL.revokeObjectURL(media.src.src);media.src=null};
+$('sheet').onclick=e=>{if(e.target===$('sheet'))shut()};
+const top2=(t,b='Done')=>'<div class="head"><h2 style="font-size:20px">'+t+'</h2><button data-act="shut">'+b+'</button></div>';
+const allSheet=()=>sheet(top2('Faces for the button')+'<p class="sub" style="margin-bottom:16px">A tap on the watch goes through the faces with a mark.</p><div class="grid">'+NAMES.map((n,i)=>'<button class="cell" aria-pressed="'+!S.hidden.includes(i)+'" data-hide="'+i+'"><canvas width="240" height="240" data-f="'+i+'"></canvas>'+n+'</button>').join('')+'</div>');
+let editDays=127;
+const dayRow=()=>[1,2,3,4,5,6,0].map(i=>'<button type="button" aria-pressed="'+!!(editDays>>i&1)+'" data-day="'+i+'">'+DAYS[i]+'</button>').join('');
+function edit(k){
+  const i=+k.replace(/\D/g,''),pl=k[0]==='p',neu=pl?i>=S.plan.length:i>=S.sched.list.length,d=new Date(),x=pl?S.plan[i]||{at:(d.getHours()*60+60)%1440,t:'',days:127}:S.sched.list[i]||{at:720,face:S.face,saver:0};editDays=x.days;
+  sheet(top2(pl?(neu?'New reminder':'Reminder'):(neu?'New time':'Face at a time'),'Cancel')+'<form id="ef" data-k="'+k+'">'+(pl?'<label class="f">Text<input type="text" id="eT" maxlength="40" required value="'+esc(x.t)+'" placeholder="Call the dentist"></label>':'')+'<label class="f">Time<input type="time" id="eAt" required value="'+hm(x.at)+'"></label>'
+  +(pl?'<label class="f">Days</label><div class="days" id="days">'+dayRow()+'</div>'
+  :'<label class="f">Face<select id="eF">'+NAMES.map((n,j)=>'<option value="'+j+'"'+(j===x.face?' selected':'')+'>'+n+'</option>').join('')+'</select></label><label class="f">Saver<select id="eS">'+['As it is','On','Off'].map((n,j)=>'<option value="'+j+'"'+(j===x.saver?' selected':'')+'>'+n+'</option>').join('')+'</select></label>')
+  +'<div class="btns">'+(neu?'':'<button type="button" class="btn" data-del="'+k+'">Remove</button>')+'<button class="btn main">Save</button></div></form>');
 }
-async function forgetWifi(){
-  await postState({forget:1});
-  toast('WI-FI REMOVED');
-}
-async function sleepHub(){
-  if(demoMode){toast('HUB SLEEP (DEMO)');return;}
-  try{await fetch('/api/state',{method:'POST',body:new URLSearchParams({sleep:1})});}catch(_){}
-  toast('RADIO OFF · GOODBYE');
-}
+const FILM={to:'1955-11-05T06:00',from:'1985-10-26T01:20',rows:['DESTINATION TIME','PRESENT TIME','LAST TIME DEPARTED']};
+const ACT={all:allSheet,shut,sticker,sendClip,copy,
+ any(){const l=shown().filter(i=>i!==S.face);if(l.length)set({face:l[Math.random()*l.length|0]})},
+ film(){set({...FILM})},
+ stampMedia(){clip=null;fit(g,240);mark();done();shut();render();say('Now draw on it, or tap “Keep on watch”')},
+ stick(){const z=stk.size;emoji(g,stk.x,stk.y,z,stk.turn);mark(stk.x-z,stk.y-z,2*z,2*z);done();shut()},
+ stop(){startTimer(0)},addplan(){edit('plan'+S.plan.length)},addsched(){edit('sched'+S.sched.list.length)},
+ phone(){set({clock:1});say('The watch gets the time of this phone')},
+ async off(){try{await post('/api/state',{sleep:1})}catch{return say('The watch did not answer. Try again.')}gone=true;$('over').innerHTML='<b>The Hub is off</b><p>Your settings stay on the watch. To start again, hold the button on the watch, then hold again on HUB.</p><button class="btn main" style="justify-self:center;margin-top:12px">Look again</button>';$('over').querySelector('button').onclick=()=>location.reload();$('over').className='on'},
+ wifi(){sheet(top2('Home Wi-Fi','Cancel')+'<p class="sub">The watch uses 2.4 GHz networks. It keeps the password, without encryption.</p><form id="wf"><label class="f">Name<input type="text" id="wn" maxlength="32" autocapitalize="off" autocorrect="off" required value="'+esc(S.net)+'"></label><label class="f">Password<input type="password" id="wp" minlength="8" maxlength="63" required></label><div class="btns">'+(S.net?'<button type="button" class="btn" data-act="forget">Forget</button>':'')+'<button class="btn main">Save</button></div></form>')},
+ async forget(){if(await now('/api/state',{forget:1})){shut();S.net='';S.sync=false;render();say('Wi-Fi removed from the watch')}}};
+// For things that must happen now, not later. Returns false if the watch did not answer.
+async function now(path,args){try{const j=await post(path,args);heard();if(j&&j.faces)adopt(j);return true}catch{missed();say('The watch did not answer. Try again.');return false}}
+async function startTimer(sec){const was=timer;timer=sec?{sec,end:Date.now()+sec*1000}:null;render();if(!await now('/api/timer',{sec})){timer=was;render()}}
+async function send20(t){t=ascii(t).trim().slice(0,40);if(!t)return say('Type some letters first');if(await now('/api/ping',{text:t,sec:20})){note={t,end:Date.now()+20000};draft='';last=0;render();say('It is on the watch now')}}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.closest('#over'))return;const d=b.dataset,f=S.face;
+  if(d.go){tab=d.go;render();tick.d=-9999}
+  else if(d.act)ACT[d.act]();
+  else if(d.face)set({face:+d.face});
+  else if(d.theme)set({themes:S.themes.map((v,i)=>i===f?+d.theme:v)});
+  else if(d.day){const v=editDays^1<<+d.day;if(v){editDays=v;$('days').innerHTML=dayRow()}}
+  else if(d.hide){const i=+d.hide,h=S.hidden.includes(i);if(!h&&shown().length<2)return say('Keep at least one face');b.setAttribute('aria-pressed',h);set({hidden:h?S.hidden.filter(v=>v!==i):[...S.hidden,i]})}
+  else if(d.sw){const k=d.sw;
+    if(k==='start')set({start:S.start===f?-1:f});
+    else if(k==='inc'){const h=S.hidden.includes(f);if(!h&&shown().length<2)return say('Keep at least one face');set({hidden:h?S.hidden.filter(v=>v!==f):[...S.hidden,f]})}
+    else if(k==='live'){pen.live=!pen.live;render();if(pen.live&&drawn)mark()}
+    else if(k==='sched')set({sched:{...S.sched,on:!S.sched.on}});
+    else if(k.startsWith('plan'))set({plan:S.plan.map((r,i)=>i===+k.slice(4)?{...r,on:!r.on}:r)});
+    else if(k==='sync'&&!S.net)ACT.wifi();
+    else set({[k]:!S[k]})}
+  else if(d.edit)edit(d.edit);
+  else if(d.del){const i=+d.del.replace(/\D/g,'');shut();d.del[0]==='p'?set({plan:S.plan.filter((_,j)=>j!==i)}):set({sched:{...S.sched,list:S.sched.list.filter((_,j)=>j!==i)}})}
+  else if(d.min)startTimer(d.min*60);
+  else if(d.note)send20(d.note);
+  else if(d.tool){pen.tool=d.tool;render()}
+  else if(d.em){pen.em=d.em;render()}
+  else if(d.col){pen.color=d.col;if(pen.tool==='erase')pen.tool='pen';render()}
+  else if(d.i!==undefined){const k=b.parentNode.dataset.seg,i=+d.i,c=FACE_CFG[f],n=c&&c.opts.length,put=v=>set({opts:S.opts.map((o,j)=>j===f?v:o)});
+    if(k==='len'||k==='fps'){media[k]=(k==='len'?[1.5,2.5,4]:[8,10,12])[i];for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x===b)}
+    else if(k==='o1')put(c.opts2?i+Math.floor(S.opts[f]/n)*n:i);else if(k==='o2')put(S.opts[f]%n+i*n);
+    else if(k==='sym'){pen.sym=[1,4,8][i];render()}else if(k==='twelve')set({twelve:!!i});else set({[k]:i})}
+});
+document.addEventListener('submit',async e=>{e.preventDefault();const id=e.target.id;
+  if(id==='nf'){const t=$('noteIn').value;$('noteIn').blur();send20(t)}
+  if(id==='wf'){const n=$('wn').value,p=$('wp').value;if(await now('/api/state',{ssid:n,pass:p})){shut();S.net=n;S.sync=true;render();say('Saved. The watch uses it the next time.')}}
+  if(id==='ef'){const k=e.target.dataset.k,i=+k.replace(/\D/g,''),at=mins($('eAt').value),by=(a,b)=>a.at-b.at;
+    if(k[0]==='p'){const t=ascii($('eT').value).trim();if(!t)return say('Type some letters first');const l=[...S.plan];l[i]={at,t,days:editDays,on:true};shut();set({plan:l.sort(by)})}
+    else{if(S.sched.list.some((x,j)=>j!==i&&x.at===at))return say('This time is already in the list');const l=[...S.sched.list];l[i]={at,face:+$('eF').value,saver:+$('eS').value};shut();set({sched:{on:true,list:l.sort(by)}})}}});
+document.addEventListener('input',e=>{const t=e.target,k=t.dataset.in;
+  if(t.id==='size')pen.size=+t.value;if(t.id==='anyc'){pen.color=t.value;if(pen.tool==='erase')pen.tool='pen'}if(t.id==='noteIn')draft=t.value;if(t.id==='em'&&t.value.trim())pen.em=t.value.trim();
+  if(t.dataset.md){media[t.dataset.md]=+t.value;if(t.dataset.md==='from'){clearTimeout(media.t);media.t=setTimeout(()=>seek(media.from).then(showMedia,()=>{}),60)}else showMedia()}
+  if(t.dataset.st){stk[t.dataset.st]=+t.value;showStk()}
+  if(!k)return;
+  if(k==='dial'){clearTimeout(send20.b);if(/[^\x00-\u024f]/.test(t.value)){brandText=t.value;send20.b=setTimeout(()=>brandPicture(t.value),700);return}brandText='';W.brand=false;F.brand(null)}
+  const v=t.type==='text'?ascii(t.value).toUpperCase():t.value;
+  if(k.startsWith('rows'))set({rows:S.rows.map((r,i)=>i===+k[4]?v:r)});else if(t.type==='number'){const n=parseFloat(v);if(Math.abs(n)<=(k==='lat'?90:180))set({[k]:n})}
+  else if(k==='to'||k==='from'){if(!t.validity.badInput)set({[k]:v.slice(0,16)})}else set({[k]:k==='code'?v.replace(/[^A-Z0-9]/g,''):v})});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='city'){const c=CITIES.find(c=>c[0]===t.value);t.blur();if(t.value==='Other'){W.other=true;S.place='Other';render()}else set(c?{place:c[0],lat:c[1],lon:c[2]}:{place:'None'})}
+  if(t.id==='anyc')render();
+  if(t.id==='media'&&t.files[0]){openMedia(t.files[0]);t.value=''}
+  if(t.id==='back'&&t.files[0]){putBack(t.files[0]);t.value=''}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')shut();if(tab==='faces'&&W.ready&&!/INPUT|SELECT/.test(e.target.tagName)&&!$('sheet').classList.contains('open')){if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)touched=Date.now()});
 
-setInterval(()=>{
-  if(state.timerActive && state.timerRemainingMs>0){
-    state.timerRemainingMs=Math.max(0,state.timerRemainingMs-1000);
-    renderState();
-  }
-},1000);
-
-fetchState().then(loadExistingCanvas);
-</script>
-</body>
-</html>
+// ---------- The drawing code of the watch, compiled for a browser
+async function loadFaces(){
+  const m=await WebAssembly.compile(await (await fetch('/faces.wasm?v=FACES')).arrayBuffer()),im={};
+  for(const i of WebAssembly.Module.imports(m))(im[i.module]??={})[i.name]=()=>0;
+  const x=(await WebAssembly.instantiate(m,im)).exports;x._initialize?.();
+  const px=()=>new Uint16Array(x.memory.buffer,x.outp(),57600),five=Array.from({length:32},(_,i)=>i*255/31|0),six=Array.from({length:64},(_,i)=>i*255/63|0),img=new ImageData(240,240),d32=new Uint32Array(img.data.buffer);
+  const text=s=>{const t=new Uint8Array(x.memory.buffer,x.textp(),128);t.fill(0);s=ascii(s).slice(0,100);for(let i=0;i<s.length;i++)t[i]=s.charCodeAt(i)};
+  return{x,text,set(n,s){text(s);x.settext(n)},
+    // The faces use UTC here, so move the place in the same way as the time
+    place(la,lo,on){const h=-new Date().getTimezoneOffset()/60;x.place(la,((lo-15*h+540)%360)-180,on?1:0)},
+    art(a){new Uint16Array(x.memory.buffer,x.artp(),57600).set(a)},
+    brand(a){if(a)new Uint16Array(x.memory.buffer,x.brandp(),1440).set(a);x.brand(a?1:0)},
+    draw(f,o){const d=new Date();x.draw(f,o.theme||0,o.opt||0,o.twelve?1:0,o.motion===false?0:1,-1,o.hub?1:0,0,Math.floor(d/1000)-d.getTimezoneOffset()*60,d.getMilliseconds(),performance.now()>>>0);return px()},
+    paint(c,p){for(let i=0;i<57600;i++){const v=p[i];d32[i]=0xff000000|five[v&31]<<16|six[v>>5&63]<<8|five[v>>11]}c.putImageData(img,0,0)}};
+}
+// Without the pictures, all the settings still work
+const blank=()=>{const p=new Uint16Array(57600).fill(0x2104),no=()=>{};return{x:{overlay:no,timer:no,ping:no},text:no,set:no,place:no,art:no,brand:no,draw:()=>p,paint(c){c.fillStyle='#222';c.fillRect(0,0,240,240)}}};
+F=blank();render();requestAnimationFrame(tick);
+(async()=>{for(let i=0;i<4;i++)try{const f=await loadFaces();F=f;artDirty=true;if(W.brand)loadBrand();render();return}catch{await pause(800)}})();
+poll();
+}</script></body></html>
