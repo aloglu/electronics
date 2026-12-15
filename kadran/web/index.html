@@ -544,6 +544,22 @@ body.modal-open{overflow:hidden;}
 
     <div class="panel">
       <div class="panel-hdr">
+        <span class="panel-title">SKY &amp; LOCATION</span>
+        <span class="spec mono" id="skyReadout">MOON --%</span>
+      </div>
+      <div class="switch-sub" style="margin-bottom:8px;">Sunrise and sunset need your location. The clock calculates them itself, with no internet. Copy the numbers from any map app. North and east are positive.</div>
+      <div class="row" style="margin-bottom:10px;gap:6px;">
+        <input class="field mono" id="latInput" inputmode="decimal" placeholder="Latitude, e.g. 41.01" style="flex:1;min-width:0;">
+        <input class="field mono" id="lonInput" inputmode="decimal" placeholder="Longitude, e.g. 28.98" style="flex:1;min-width:0;">
+      </div>
+      <div class="row stretch">
+        <button class="btn primary" onclick="saveLocation()">SAVE LOCATION</button>
+        <button class="btn" onclick="clearLocation()">CLEAR</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-hdr">
         <span class="panel-title">PING NOTE TO WATCH</span>
         <span class="spec mono">20S BANNER</span>
       </div>
@@ -755,31 +771,41 @@ const FACE_STYLE=[
   {bg:'#1E0610',fg:'#FF6B2B',tag:'◉'},
   {bg:'#001406',fg:'#22C55E',tag:'01'},
   {bg:'#020624',fg:'#FACC15',tag:'ᗧ'},
-  {bg:'#191816',fg:'#E8B828',tag:'ART'}
+  {bg:'#191816',fg:'#E8B828',tag:'ART'},
+  {bg:'#060814',fg:'#FFBE6E',tag:'☀'},
+  {bg:'#140A06',fg:'#FF9628',tag:'21'},
+  {bg:'#02040E',fg:'#96BEFF',tag:'✦'},
+  {bg:'#084670',fg:'#BEFFFA',tag:'~~~'},
+  {bg:'#163232',fg:'#F6F0E0',tag:'/\\/\\'}
 ];
 
 // Per-face customization metadata
 const FACE_CFG={
-  0:{tLabel:'PHOSPHOR',themes:['GREEN','AMBER','CYAN','WHITE'],oLabel:'SCANLINES',opts:['ON','OFF']},
+  0:{tLabel:'PHOSPHOR',themes:['GREEN','AMBER','ICE','PAPER'],oLabel:'SCANLINES',opts:['ON','OFF']},
   1:{tLabel:'CHASSIS',themes:['CHARCOAL','CREAM','RED','NAVY'],oLabel:'SECONDS',opts:['SHOW','MINIMAL'],brand:true},
-  2:{tLabel:'SCOPE COLOR',themes:['GREEN','AMBER','RED','CYAN'],oLabel:'SWEEP SPEED',opts:['FAST 6S','REAL 60S']},
+  2:{tLabel:'SCOPE COLOR',themes:['P1 GREEN','P3 AMBER','P7 BLUE','ICE'],oLabel:'SWEEP SPEED',opts:['4 S','60 S']},
   3:{tLabel:'BOARD THEME',themes:['GOLD','SWISS','BLUE','CREAM'],oLabel:'LEFT TILE',opts:['GATE','CITY','FLIGHT'],metro:true},
-  4:{tLabel:'WORLD',themes:['EARTH','MARS','EUROPA','WIRE'],oLabel:'MOON ORBIT',opts:['REAL 60S','FAST']},
+  4:{tLabel:'WORLD',themes:['EARTH','MARS','EUROPA','WIRE'],oLabel:'MOON',opts:['ORBIT','PARKED']},
   5:{tLabel:'PALETTE',themes:['NEON','BLUE','AMBER','MONO'],oLabel:'INTENSITY',opts:['STORM','DRIZZLE']},
   6:{tLabel:'DIAL',themes:['WHITE','BLACK','CREAM','YELLOW'],oLabel:'SECOND HAND',opts:['SWEEP','TICK'],brand:true},
-  7:{tLabel:'GLOW COLOR',themes:['AMBER','WHITE','MINT','RED'],oLabel:'MINUTE DOTS',opts:['SHOW','HIDE']},
+  7:{tLabel:'GLOW COLOR',themes:['AMBER','WHITE','MINT','VERMILION'],oLabel:'LETTERS',opts:['GLOW','FLAT','WORDS ONLY']},
   8:{tLabel:'WAX PALETTE',themes:['SUNSET','ACID','OCEAN','VIOLET'],oLabel:'FLOW SPEED',opts:['CALM','BOIL']},
   9:{tLabel:'RAIN COLOR',themes:['GREEN','RED','GOLD','CYAN'],oLabel:'DENSITY',opts:['DENSE','SPARSE']},
-  10:{tLabel:'ARCADE PALETTE',themes:['CLASSIC','PINK','MINT','AMBER'],oLabel:'TRACK MODE',opts:['EAT DOTS','RAINBOW']}
+  10:{tLabel:'ARCADE PALETTE',themes:['CLASSIC','PINK','MINT','AMBER'],oLabel:'TRACK MODE',opts:['EAT DOTS','RAINBOW']},
+  12:{tLabel:'SKY',themes:['DUSK','DAYLIGHT','MONO','AURORA'],oLabel:'MIDNIGHT',opts:['BOTTOM','TOP']},
+  13:{tLabel:'GAS',themes:['NEON','ARGON','MERCURY','NIGHT'],oLabel:'SECONDS',opts:['BAR','DOTS','OFF']},
+  14:{tLabel:'SKY',themes:['DEEP SKY','AURORA','ROSE','CHART'],oLabel:'LINES',opts:['DRAW IN','STEADY']},
+  15:{tLabel:'LIQUID',themes:['LAGOON','EMBER','INK','MATCHA'],oLabel:'WATER',opts:['FILLS','DRAINS']},
+  16:{tLabel:'PAPER',themes:['STATION','SMOKED','NIGHT','BLUEPRINT'],oLabel:'PAPER SPEED',opts:['SLOW','FAST']}
 };
 
 let demoMode=false;
 let state={
   face:0,customFace:11,bootFace:-1,
-  faces:['TERMINAL','FLIP CLOCK','RADAR','METRO','ORBITAL','RAIN','SWISS RAIL','WORD CLOCK','LAVA LAMP','MATRIX','ARCADE','CUSTOM'],
+  faces:['TERMINAL','FLIP CLOCK','RADAR','METRO','ORBITAL','RAIN','SWISS RAIL','WORD CLOCK','LAVA LAMP','MATRIX','ARCADE','CUSTOM','DAY ARC','NIXIE','CONSTELLATION','VESSEL','SEISMOGRAPH'],
   twelve:false,motion:true,rotation:0,overlay:1,wifiConfigured:false,hubMode:'DEMO',ip:'LOCAL',source:'PHONE TIME',
   timerActive:false,timerRemainingMs:0,timerTotalMs:0,
-  faceTheme:new Array(12).fill(0),faceOpt:new Array(12).fill(0),hiddenMask:0,metroCode:'IST',dialText:'KADRAN',hasBrandSprite:false
+  faceTheme:new Array(17).fill(0),faceOpt:new Array(17).fill(0),hiddenMask:0,metroCode:'IST',dialText:'KADRAN',hasBrandSprite:false
 };
 
 // Canvas state
@@ -1469,6 +1495,7 @@ function renderState(){
   document.getElementById('motOff').classList.toggle('active',!state.motion);
   document.querySelectorAll('#rotSeg button').forEach((b,i)=>b.classList.toggle('active',(state.rotation||0)===i));
   document.getElementById('timeSource').textContent=state.source||'WATCH';
+  renderSky();
   document.getElementById('netInfo').textContent=state.hubMode+' · '+state.ip;
   const tr=document.getElementById('timerReadout');
   const activeSec=state.timerActive?Math.round((state.timerTotalMs||0)/1000):0;
@@ -1720,6 +1747,44 @@ function randomFace(){
   const next=Math.floor(Math.random()*state.faces.length);
   postState({face:next});
   toast('FACE: '+state.faces[next]);
+}
+
+function hhmm(min){
+  if(min==null||min<0)return '--:--';
+  const p=n=>String(n).padStart(2,'0');
+  let h=Math.floor(min/60);
+  if(state.twelve)h=(h+11)%12+1;
+  return p(h)+':'+p(min%60);
+}
+function renderSky(){
+  const lit=Math.round((state.moonLit||0)*100);
+  let text='MOON '+lit+'%';
+  if(state.located){
+    text=state.sunPolar>0?'SUN UP ALL DAY':state.sunPolar<0?'SUN DOWN ALL DAY':
+      '\u2191'+hhmm(state.sunRise)+' \u2193'+hhmm(state.sunSet);
+    text+=' \u00b7 '+lit+'%';
+  }
+  document.getElementById('skyReadout').textContent=text;
+  const la=document.getElementById('latInput'),lo=document.getElementById('lonInput');
+  if(state.located && document.activeElement!==la && document.activeElement!==lo){
+    la.value=state.lat;lo.value=state.lon;
+  }
+}
+function saveLocation(){
+  const la=parseFloat(document.getElementById('latInput').value.replace(',','.'));
+  const lo=parseFloat(document.getElementById('lonInput').value.replace(',','.'));
+  if(!(la>=-90&&la<=90)){toast('LATITUDE: -90 TO 90');return;}
+  if(!(lo>=-180&&lo<=180)){toast('LONGITUDE: -180 TO 180');return;}
+  if(demoMode){state.located=true;state.lat=la;state.lon=lo;renderState();toast('LOCATION SAVED');return;}
+  postState({loc:la.toFixed(4)+','+lo.toFixed(4)});
+  toast('LOCATION SAVED');
+}
+function clearLocation(){
+  document.getElementById('latInput').value='';
+  document.getElementById('lonInput').value='';
+  if(demoMode){state.located=false;renderState();toast('LOCATION CLEARED');return;}
+  postState({loc:''});
+  toast('LOCATION CLEARED');
 }
 
 function syncPhoneTime(){

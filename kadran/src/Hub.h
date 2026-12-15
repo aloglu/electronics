@@ -247,7 +247,7 @@ struct Hub {
 
   void sendJsonState(const State& st, const Sync& sync, uint32_t now) {
     String j;
-    j.reserve(768);
+    j.reserve(1280);
     j += "{\"face\":";
     j += st.face;
     j += ",\"customFace\":";
@@ -309,7 +309,25 @@ struct Hub {
     j += st.metroCode;
     j += "\",\"dialText\":\"";
     j += st.dialText;
-    j += "\",\"hasBrandSprite\":";
+    j += "\",\"located\":";
+    j += sky.located ? "true" : "false";
+    if (sky.located) {
+      j += ",\"lat\":";
+      j += String(sky.lat, 4);
+      j += ",\"lon\":";
+      j += String(sky.lon, 4);
+    }
+    j += ",\"sunRise\":";
+    j += sky.rise;
+    j += ",\"sunSet\":";
+    j += sky.set;
+    j += ",\"sunPolar\":";
+    j += sky.polar;
+    j += ",\"moonLit\":";
+    j += String(sky.moonLit, 3);
+    j += ",\"moonWaxing\":";
+    j += sky.waxing ? "true" : "false";
+    j += ",\"hasBrandSprite\":";
     j += canvas.hasBrandSprite ? "true" : "false";
     j += "}";
     server.sendHeader("Connection", "close");
@@ -451,8 +469,13 @@ struct Hub {
           sync.store.putString("zone", z);
           setenv("TZ", z.c_str(), 1);
           tzset();
+          sky.dayKey = -1;
           dirty = true;
         }
+      }
+      if (server.hasArg("loc")) {
+        // "41.01,28.98" saves the location; an empty value removes it.
+        if (sync.locate(server.arg("loc").c_str())) dirty = true;
       }
       if (server.hasArg("time")) {
         String ts = server.arg("time");

@@ -88,6 +88,24 @@ Hold on **HUB** inside **SETUP** to start the phone web app. The radio stays off
 - **Faces & Desk:** Switch watch faces, sync your phone's time and timezone, send short ping notes, or start a radial bezel timer.
 - **Editing the web UI:** Edit `web/index.html` (which also works standalone in any browser in Demo Mode) and run `python3 tools/pack_web.py` before compiling.
 
+## Sunrise, sunset and moon
+
+The clock calculates the sun and moon itself. It does not need the internet.
+The moon phase works at once. ORBITAL and DAY ARC show the real phase,
+and TERMINAL shows how much of the moon is lit.
+Without a location, ORBITAL uses your time zone to choose the side of the globe.
+
+For sunrise and sunset, save your location once. Get the latitude and longitude
+from any map app. North and east are positive numbers. For example:
+
+```bash
+python3 sync.py --location 41.01,28.98
+```
+
+You can also use **SKY & LOCATION** on the Hub Desk page.
+Run `python3 sync.py --no-location` to remove the location.
+Sync the time zone first, because the clock shows the sun times in local time.
+
 ## Optional Wi-Fi time
 
 Wi-Fi is off at first. Unplug USB before you fit the antenna.

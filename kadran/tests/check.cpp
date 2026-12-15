@@ -20,8 +20,31 @@ int main(){
   assert(!retry.ready(0) && !retry.ready(299743) && retry.ready(299744));
   retry.after(100,true);
   assert(!retry.ready(21600099) && retry.ready(21600100));
+  {
+    // Sky: checked against published sunrise tables and known moon dates
+    auto at=[](int Y,int M,int D,int h,int m){tm v={};v.tm_year=Y-1900;v.tm_mon=M-1;v.tm_mday=D;v.tm_hour=h;v.tm_min=m;v.tm_isdst=-1;return mktime(&v);};
+    auto near=[](int got,int h,int m){return abs(got-(h*60+m))<=3;};
+    Sky s;
+    assert(!s.place(91,0) && !s.place(0,181) && !s.located);
+    assert(s.place(0,0));s.update(at(2026,3,20,12,0));
+    assert(s.polar==0 && near(s.rise,6,4) && near(s.set,18,10));
+    s.place(78.2f,15.6f);s.update(at(2026,12,14,12,0));assert(s.polar==-1 && s.rise<0);
+    s.update(at(2026,6,14,12,0));assert(s.polar==1);
+    s.update(at(2024,4,8,18,21));assert(s.moonLit<0.01f);
+    s.update(at(2024,4,23,23,49));assert(s.moonLit>0.99f);
+    s.update(at(2024,4,15,19,13));assert(s.waxing && fabsf(s.moonLit-0.5f)<0.08f);
+    char buf[6];
+    Sky::clock(buf,7*60+5,false);assert(!strcmp(buf,"07:05"));
+    Sky::clock(buf,13*60+5,true);assert(!strcmp(buf,"01:05"));
+    Sky::clock(buf,-1,false);assert(!strcmp(buf,"--:--"));
+    setenv("TZ","PST8PDT,M3.2.0,M11.1.0",1);tzset();
+    s.place(37.77f,-122.42f);s.update(at(2026,7,4,12,0));
+    assert(near(s.rise,5,53) && near(s.set,20,35));
+    setenv("TZ","UTC0",1);tzset();
+    sky=Sky{};sky.place(41.01f,28.98f);sky.update(at(2026,12,14,21,0));
+  }
   State st;
-  assert(faceCount==12);
+  assert(faceCount==17 && !strcmp(faces[customFaceIndex].name,"CUSTOM"));
   Button b;
   assert(b.poll(true,4)==None && b.poll(false,20)==None);
   assert(b.poll(true,40)==None && b.poll(true,72)==None);
@@ -83,6 +106,26 @@ int main(){
       v.tm_sec=j;v.tm_min=j;v.tm_hour=j%24;
       Moment t(v,j*17%1000,j%2,j%3);
       for(int k=0;k<3;k++)paintBand(st,t,k,"OFF","USB");
+    }
+  }
+  // Each theme and option, with and without a location, through the day.
+  // A face must draw the same picture again for the same moment.
+  static uint16_t first[240*240];
+  for(int place=0;place<2;place++){
+    sky=Sky{};
+    if(place)sky.place(-36.85f,174.76f);
+    for(int i=0;i<faceCount;i++)for(int look=0;look<16;look++){
+      st.face=i;
+      for(int j=0;j<6;j++){
+        v.tm_hour=j*4+3;v.tm_min=(look*7+j*13)%60;v.tm_sec=j?j*11:0;v.tm_yday=j?j*70:0;
+        sky.update(1797206400+j*14400);
+        Moment t(v,j*190,j%2,j%3,look&3,look>>2);
+        for(int again=0;again<2;again++)for(int k=0;k<3;k++){
+          paintBand(st,t,k,"OFF","USB");
+          if(!again)memcpy(first+k*240*bandHeight,pixels,sizeof pixels);
+          else assert(i==customFaceIndex || !memcmp(first+k*240*bandHeight,pixels,sizeof pixels));
+        }
+      }
     }
   }
 }

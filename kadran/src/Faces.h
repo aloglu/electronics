@@ -1,6 +1,7 @@
 #pragma once
 #include "Controls.h"
 #include "Canvas.h"
+#include "Sky.h"
 #include "faces/Terminal.h"
 #include "faces/Flip.h"
 #include "faces/Radar.h"
@@ -12,28 +13,40 @@
 #include "faces/LavaLamp.h"
 #include "faces/Matrix.h"
 #include "faces/Arcade.h"
+#include "faces/DayArc.h"
+#include "faces/Nixie.h"
+#include "faces/Constellation.h"
+#include "faces/Vessel.h"
+#include "faces/Seismo.h"
 namespace deck {
 struct Face {
   const char* name;
   void (*draw)(const Moment&);
   int background, interval;
+  bool corner;  // show AM/PM at the bottom, for faces that do not show it themselves
 };
 const Face faces[]={
-  {"TERMINAL",drawTerminal,crt,250},
-  {"FLIP CLOCK",drawFlip,0x0841,90},
-  {"RADAR",drawRadar,0x0041,120},
-  {"METRO",drawMetro,0x0841,120},
-  {"ORBITAL",drawOrbital,0x0023,160},
-  {"RAIN",drawRain,0x0004,120},
-  {"SWISS RAIL",drawSwissRail,0xF79E,100},
-  {"WORD CLOCK",drawWordClock,0x0841,0},
-  {"LAVA LAMP",drawLavaLamp,0x1002,120},
-  {"MATRIX",drawMatrix,0x0020,110},
-  {"ARCADE",drawArcade,0x0022,120},
-  {"CUSTOM",drawCustom,0x0841,80}
+  {"TERMINAL",drawTerminal,crt,250,false},
+  {"FLIP CLOCK",drawFlip,0x0841,90,true},
+  {"RADAR",drawRadar,0x0041,120,false},
+  {"METRO",drawMetro,0x0841,120,true},
+  {"ORBITAL",drawOrbital,0x0023,160,false},
+  {"RAIN",drawRain,0x0004,120,true},
+  {"SWISS RAIL",drawSwissRail,0xF79E,100,false},
+  {"WORD CLOCK",drawWordClock,0x0841,0,false},
+  {"LAVA LAMP",drawLavaLamp,0x1002,120,true},
+  {"MATRIX",drawMatrix,0x0020,110,true},
+  {"ARCADE",drawArcade,0x0022,120,true},
+  {"CUSTOM",drawCustom,0x0841,80,false},
+  {"DAY ARC",drawDayArc,0x0042,0,false},
+  {"NIXIE",drawNixie,0x0820,120,false},
+  {"CONSTELLATION",drawConstellation,0x0021,160,false},
+  {"VESSEL",drawVessel,0x0062,120,false},
+  {"SEISMOGRAPH",drawSeismo,0x0862,120,false}
 };
 constexpr int faceCount=sizeof faces/sizeof faces[0];
-constexpr int customFaceIndex=faceCount-1;
+// Saved settings use these positions. Add new faces at the end, and leave CUSTOM here.
+constexpr int customFaceIndex=11;
 static_assert(faceCount<=State::maxFaces,"Too many faces for State");
 void settings(const State& st,const char* status,const char* source,const char* hubStatus="OFF"){
   label(120,16,"SETUP",2,3,amber);
@@ -57,7 +70,7 @@ void paintBand(const State& st,const Moment& t,int band,const char* status,const
   if(st.menu()){settings(st,status,source,hubStatus);return;}
   face.draw(t);
   drawOverlays(nowMs);
-  if(t.twelve && band==2 && st.face!=0 && st.face!=6 && st.face!=7 && st.face!=customFaceIndex){
+  if(t.twelve && band==2 && face.corner){
     box(109,225,22,10,0x0000);
     label(120,226,t.period,1,1,0xffff);
   }

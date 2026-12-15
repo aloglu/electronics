@@ -12,7 +12,7 @@ deck::Button button;
 deck::State state;
 deck::Sync clockSync;
 deck::Hub hub;
-uint8_t saved, savedRot, savedOverlay, appliedRot;
+uint8_t saved, savedFace, savedRot, savedOverlay, appliedRot;
 uint32_t changedAt, lastFrame;
 time_t lastSecond=-1;
 bool redraw=true;
@@ -30,6 +30,7 @@ void setup(){
   hub.bind(state,clockSync);
   hub.begin(clockSync);
   saved=state.pack();
+  savedFace=uint8_t(state.face);
   savedRot=state.rotation;
   savedOverlay=deck::canvas.overlay;
   appliedRot=state.rotation;
@@ -72,9 +73,10 @@ void loop(){
   if(state.menu() && now-changedAt>20000 && !button.down){state.row=-1;redraw=true;}
   hub.poll(state,now);
   if(hub.dirty){redraw=true;hub.dirty=false;changedAt=now;}
-  if((saved!=state.pack() || savedRot!=state.rotation || savedOverlay!=deck::canvas.overlay || hub.facePrefsDirty) && now-changedAt>=2000){
+  // pack() holds only four bits of the face number, so compare the face too
+  if((saved!=state.pack() || savedFace!=state.face || savedRot!=state.rotation || savedOverlay!=deck::canvas.overlay || hub.facePrefsDirty) && now-changedAt>=2000){
     if(clockSync.save(state)){
-      saved=state.pack();savedRot=state.rotation;
+      saved=state.pack();savedFace=uint8_t(state.face);savedRot=state.rotation;
       if(clockSync.available && savedOverlay!=deck::canvas.overlay){
         clockSync.store.putUChar("overlay",deck::canvas.overlay);
         savedOverlay=deck::canvas.overlay;
@@ -126,6 +128,7 @@ void loop(){
   if((state.menu() || hub.showInfo)?redraw:(full || second || timerTick || (interval && now-lastFrame>=uint32_t(interval)))){
     lastFrame=now;
     tm local;localtime_r(&tv.tv_sec,&local);
+    deck::sky.update(tv.tv_sec);
     deck::Moment t(local,tv.tv_usec/1000,state.twelve,state.motion,
                    state.faceTheme[state.face],state.faceOpt[state.face],state.metroCode,state.dialText);
     for(int band=0;band<3;band++){

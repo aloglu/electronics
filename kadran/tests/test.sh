@@ -8,4 +8,5 @@ compiler=("${CXX:-c++}")
 if [[ ${compiler[0]##*/} == zig ]]; then compiler+=(c++); fi
 "${compiler[@]}" -std=c++17 -I"$gfx" -Wall -Wextra -fsanitize=undefined -fno-sanitize-recover=all tests/check.cpp -o "$tmp/check"
 "$tmp/check" > "${1:-/dev/null}"
+"${compiler[@]}" -std=c++17 -I"$gfx" -Wall -Wextra tools/render.cpp -o "$tmp/render"
 echo "Clock tests passed."

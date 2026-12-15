@@ -42,3 +42,6 @@ assert lines[:2]==[b'NEON?',b'ZLOC-3']
 assert lines[2][:1]==b'T' and len(lines[2])==15
 assert lines[3]==b'WTest network\ttest-only'
 assert run(['--zone','UTC0'],[hello,b'OK',b'OK'])[:2]==[b'NEON?',b'ZUTC0']
+lines=run(['--zone','UTC0','--location','41.01,28.98'],[hello]+[b'OK']*3)
+assert lines[:3]==[b'NEON?',b'ZUTC0',b'L41.0100,28.9800'] and lines[3][:1]==b'T'
+assert run(['--zone','UTC0','--no-location'],[hello]+[b'OK']*3)[2]==b'L'

@@ -13,6 +13,7 @@ inline void flipGeoHalf(int x,int y,int w,int h,char ch,int color,int clipY0,int
     int y0=hi(by,clipY0), y1=lo(by+bh,clipY1);
     if(y1>y0)box(bx,y0,bw,y1-y0,color);
   };
+  if(ch=='1'){cbox(x+oneX(w,t),y,t,h);cbox(x+oneX(w,t)-t*3/4,y,t*3/4,t);return;}
   if(m&1)  cbox(x+2,y,w-4,t);
   if(m&2)  cbox(x+w-t,y+2,t,mid-3);
   if(m&4)  cbox(x+w-t,y+mid+1,t,h-mid-3);

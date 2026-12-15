@@ -47,10 +47,24 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port',default='/dev/ttyACM0')
     parser.add_argument('--zone',help='POSIX time zone, normally read from /etc/localtime')
+    place=parser.add_mutually_exclusive_group()
+    place.add_argument('--location',metavar='LAT,LON',help='Save a location for sunrise and sunset, for example 41.01,28.98.')
+    place.add_argument('--no-location',action='store_true',help='Remove the saved location.')
     group=parser.add_mutually_exclusive_group()
     group.add_argument('--wifi',action='store_true',help='Save network details on the board and enable automatic time.')
     group.add_argument('--forget',action='store_true',help='Disable Wi-Fi and remove stored network details.')
     args=parser.parse_args()
+    location=None
+    if args.location:
+        try:
+            lat,lon=(float(v) for v in args.location.split(','))
+        except ValueError:
+            raise SystemExit('Write the location as LAT,LON in degrees, for example 41.01,28.98.')
+        if not (-90<=lat<=90 and -180<=lon<=180):
+            raise SystemExit('Latitude must be -90 to 90 and longitude -180 to 180.')
+        location=f'L{lat:.4f},{lon:.4f}'.encode()
+    elif args.no_location:
+        location=b'L'
     network=None
     if args.wifi:
         if not sys.stdin.isatty():
@@ -73,6 +87,9 @@ def main():
             print('Network removed. Wi-Fi off.')
             return
         send(fd,b'Z'+(args.zone.encode('ascii') if args.zone else local_zone()))
+        if location:
+            send(fd,location)
+            print('Location removed.' if location==b'L' else 'Location saved.')
         send(fd,datetime.datetime.now().strftime('T%Y%m%d%H%M%S').encode())
         print('Local time set.')
         if network:

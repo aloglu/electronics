@@ -1,6 +1,7 @@
 #pragma once
 #include "Controls.h"
 #include "Clock.h"
+#include "Sky.h"
 #include <Preferences.h>
 #include <WiFi.h>
 #include <esp_netif_sntp.h>
@@ -40,6 +41,7 @@ struct Sync {
       if(dt.length()>=1){strncpy(st.dialText,dt.c_str(),10);st.dialText[10]=0;}
       if(store.getBytesLength("net")==sizeof net)store.getBytes("net",&net,sizeof net);
       zone=store.getString("zone","UTC0");
+      if(store.isKey("lat") && store.isKey("lon"))sky.place(store.getFloat("lat",0),store.getFloat("lon",0));
     }
     if(!configured())st.wifi=false;
     setenv("TZ",zone.c_str(),1);tzset();compileTime();
@@ -92,14 +94,36 @@ struct Sync {
     store.putString("mcode",st.metroCode);
     store.putString("dtxt",st.dialText);
   }
+  bool locate(const char* text){
+    if(!available)return false;
+    if(!text[0]){
+      sky.forget();
+      if(store.isKey("lat"))store.remove("lat");
+      if(store.isKey("lon"))store.remove("lon");
+      return true;
+    }
+    char* end;
+    float la=strtof(text,&end);
+    if(end==text || *end!=',')return false;
+    const char* rest=end+1;
+    float lo=strtof(rest,&end);
+    if(end==rest || *end)return false;
+    Sky next=sky;
+    if(!next.place(la,lo))return false;
+    if(store.putFloat("lat",la)!=sizeof(float) || store.putFloat("lon",lo)!=sizeof(float))return false;
+    sky.place(la,lo);
+    return true;
+  }
   // Accept one newline-terminated USB request. Never echo the password.
   bool command(char* msg,State& st){
     if(msg[0]=='T' && setLocal(msg+1)){source="USB TIME";return true;}
     if(!available)return false;
     if(msg[0]=='Z' && msg[1] && strlen(msg+1)<100){
       if(!store.putString("zone",msg+1))return false;
-      setenv("TZ",msg+1,1);tzset();return true;
+      setenv("TZ",msg+1,1);tzset();sky.dayKey=-1;return true;
     }
+    // L<lat>,<lon> saves the location for sun times. A bare L removes it.
+    if(msg[0]=='L')return locate(msg+1);
     if(!strcmp(msg,"FORGET")){
       st.wifi=false;stop();
       if(store.isKey("net") && !store.remove("net"))return false;
