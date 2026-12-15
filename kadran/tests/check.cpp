@@ -18,6 +18,9 @@ int main(){
   assert(retry.ready(0));
   retry.after(0xffffff00U,false);
   assert(!retry.ready(0) && !retry.ready(299743) && retry.ready(299744));
+  retry.after(0,false);assert(!retry.ready(599999) && retry.ready(600000));
+  for(int i=0;i<9;i++)retry.after(0,false);
+  assert(!retry.ready(3599999) && retry.ready(3600000));
   retry.after(100,true);
   assert(!retry.ready(21600099) && retry.ready(21600100));
   {
@@ -143,15 +146,30 @@ int main(){
     }
   }
 
-  // A face with a rest time must not move after it, because the sketch then stops drawing
-  for(int i=0;i<faceCount;i++)if(faces[i].busy)for(int s=0;s<3;s++){
-    st.face=i;v.tm_hour=0;v.tm_min=0;v.tm_sec=s;
-    for(int again=0;again<2;again++){
-      Moment t(v,again?999:faces[i].busy,false,true);
-      for(int k=0;k<3;k++){
-        paintBand(st,t,k,"OFF","USB");
-        if(!again)memcpy(first+k*240*bandHeight,pixels,sizeof pixels);
-        else assert(!memcmp(first+k*240*bandHeight,pixels,sizeof pixels));
+  // The sketch sleeps for next(). A face with its own rest function must not change before that.
+  static uint16_t now[240*240];
+  auto paint=[&](const Moment& t,uint16_t* out){
+    for(int k=0;k<3;k++){paintBand(st,t,k,"OFF","USB");memcpy(out+k*240*bandHeight,pixels,sizeof pixels);}
+  };
+  for(int i=0;i<faceCount;i++)for(int opt=0;opt<4;opt++)for(int motion=0;motion<2;motion++){
+    st.face=i;
+    auto at=[&](int ms){
+      v.tm_hour=0;v.tm_min=ms/60000;v.tm_sec=ms/1000%60;
+      return Moment(v,ms%1000,opt&1,motion,0,opt);
+    };
+    const int starts[3]={0,57000,60000};
+    for(int start:starts){
+      int ms=start;
+      while(ms<start+3200){
+        int rest=faces[i].next(at(ms));
+        assert(rest>0 && rest<=60000);
+        // A rest of 33 ms (or 100 ms on SWISS RAIL) is the time between two steps of a movement
+        if(faces[i].rest && rest>33 && !(i==6 && motion && !(opt&1))){
+          paint(at(ms),first);
+          for(int later=ms+1;later<ms+rest;later+=hi(1,lo(rest/7,997))){paint(at(later),now);assert(!memcmp(first,now,sizeof first));}
+          paint(at(ms+rest-1),now);assert(!memcmp(first,now,sizeof first));
+        }else assert(rest<=1000);
+        ms+=rest;
       }
     }
   }

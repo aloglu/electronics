@@ -1,6 +1,7 @@
 #pragma once
 #include "Faces.h"
 #include "Sync.h"
+#include "Nap.h"
 #include "WebApp.h"
 #include <WiFi.h>
 #include <WebServer.h>
@@ -201,6 +202,7 @@ struct Hub {
 
   void start(Sync& sync, uint32_t now) {
     sync.stop();
+    nap.report();
     active = true;
     showInfo = true;
     lastActivity = now;
@@ -236,6 +238,7 @@ struct Hub {
     MDNS.end();
     WiFi.disconnect(true);
     WiFi.mode(WIFI_OFF);
+    nap.restart();
     active = false;
     connecting = false;
     isAP = false;
@@ -277,7 +280,13 @@ struct Hub {
     j += (isAP ? WiFi.softAPIP() : WiFi.localIP()).toString();
     j += "\",\"source\":\"";
     j += sync.source;
-    j += "\",\"hasArt\":";
+    j += "\",\"asleep\":";
+    j += nap.before;
+    j += ",\"driftMs\":";
+    j += sync.driftMs;
+    j += ",\"driftHours\":";
+    j += String(sync.driftHours, 1);
+    j += ",\"hasArt\":";
     j += canvas.hasArt ? "true" : "false";
     j += ",\"hasClip\":";
     j += canvas.hasClip ? "true" : "false";

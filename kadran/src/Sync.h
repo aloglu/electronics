@@ -6,6 +6,7 @@
 #include <Preferences.h>
 #include <WiFi.h>
 #include <esp_netif_sntp.h>
+#include <esp_timer.h>
 
 namespace deck {
 struct Network {
@@ -20,6 +21,14 @@ struct Sync {
   uint32_t began=0;
   const char *source="BUILD TIME";
   const char *status="USB";
+  // Check of the clock against network time. driftMs is above 0 if the clock was slow.
+  int64_t anchor=0,checked=0;
+  int32_t driftMs=0;
+  float driftHours=0;
+  static int64_t offset(){
+    timeval tv;gettimeofday(&tv,nullptr);
+    return tv.tv_sec*1000000LL+tv.tv_usec-esp_timer_get_time();
+  }
   bool configured()const{return net.name[0]!=0;}
   void begin(State& st,int count){
     // Keep the original settings key and USB replies for existing boards.
@@ -58,7 +67,7 @@ struct Sync {
     running=listening=false;
   }
   void reset(const State& st){
-    stop();schedule.armed=false;
+    stop();schedule=Schedule{};
     status=!configured()?"USB":st.wifi?"WAIT":"OFF";
   }
   void poll(const State& st,uint32_t now){
@@ -77,7 +86,15 @@ struct Sync {
       listening=esp_netif_sntp_init(&config)==ESP_OK;
     }
     bool done=listening && esp_netif_sntp_sync_wait(0)==ESP_OK;
-    if(done || now-began>=25000){
+    // If the network is not here, stop early. The radio uses a lot of power.
+    bool missing=WiFi.status()==WL_NO_SSID_AVAIL && now-began>=10000;
+    if(done){
+      // Compare with the last network time, to see how far the clock moved
+      int64_t next=offset();
+      if(checked>0){driftMs=int32_t((next-anchor)/1000);driftHours=(esp_timer_get_time()-checked)/3.6e9f;}
+      anchor=next;checked=esp_timer_get_time();
+    }
+    if(done || missing || now-began>=25000){
       stop();schedule.after(now,done);
       status=done?"OK":"RETRY";
       if(done)source="NETWORK TIME";
@@ -125,7 +142,7 @@ struct Sync {
   }
   // Accept one newline-terminated USB request. Never echo the password.
   bool command(char* msg,State& st){
-    if(msg[0]=='T' && setLocal(msg+1)){source="USB TIME";return true;}
+    if(msg[0]=='T' && setLocal(msg+1)){checked=0;source="USB TIME";return true;}
     if(!available)return false;
     if(msg[0]=='Z' && msg[1] && strlen(msg+1)<100){
       if(!store.putString("zone",msg+1))return false;

@@ -20,34 +20,64 @@
 #include "faces/Seismo.h"
 #include "faces/TimeCircuits.h"
 namespace deck {
+// How long a picture stays correct, in milliseconds. The sketch sleeps for this time.
+// A face without its own function uses its interval, and always draws again at each new second.
+inline int toSecond(const Moment& t){return 1000-t.ms;}
+inline int toMinute(const Moment& t){return 60000-t.s*1000-t.ms;}
+inline int restMinute(const Moment& t){return toMinute(t);}
+inline int restTerminal(const Moment& t){return t.motion && t.ms<500?500-t.ms:toSecond(t);}
+inline int restFlip(const Moment& t){
+  // The big cards move for 620 ms each minute, and the seconds card for 330 ms each second
+  bool hideSeconds=t.opt&1;
+  int ms=t.s*1000+t.ms;
+  if(t.motion && ms<620)return lo(33,620-ms);
+  if(hideSeconds)return toMinute(t);
+  return t.motion && t.ms<330?lo(33,330-t.ms):toSecond(t);
+}
+inline int restSwiss(const Moment& t){return !t.motion || (t.opt&1)?toSecond(t):lo(100,toSecond(t));}
+inline int restSeismo(const Moment& t){
+  // The paper moves 4 or 6 steps each second
+  if(!t.motion)return toSecond(t);
+  int speed=t.opt&1?6:4,step=t.ms*speed/1000+1;
+  return (step*1000+speed-1)/speed-t.ms;
+}
+inline int restCircuits(const Moment& t){
+  int ms=t.s*1000+t.ms;
+  if(!t.motion || (t.opt&2) || t.minute || ms>=1500)return toSecond(t);
+  return lo(toSecond(t),ms<1250?lo(70-ms%70,1250-ms):1500-ms);
+}
 struct Face {
   const char* name;
   void (*draw)(const Moment&);
   int background, interval;
   bool corner;  // show AM/PM at the bottom, for faces that do not show it themselves
   int themes=4;
-  int busy=0;   // if not 0, motion is only in this many ms at the start of each second
   int opts=4;   // how many option values the Hub can set
+  int (*rest)(const Moment&)=nullptr;
+  int next(const Moment& t)const{
+    return rest?rest(t):t.motion && interval?lo(interval,toSecond(t)):toSecond(t);
+  }
 };
 const Face faces[]={
-  {"TERMINAL",drawTerminal,crt,250,false},
-  {"FLIP CLOCK",drawFlip,0x0841,33,false,12,700},
+  {"TERMINAL",drawTerminal,crt,250,false,4,4,restTerminal},
+  {"FLIP CLOCK",drawFlip,0x0841,33,false,12,4,restFlip},
   {"RADAR",drawRadar,0x0041,120,false},
   {"METRO",drawMetro,0x0841,33,false,6},
   {"ORBITAL",drawOrbital,0x0023,160,false},
   {"RAIN",drawRain,0x0004,120,true},
-  {"SWISS RAIL",drawSwissRail,0xF79E,100,false},
-  {"WORD CLOCK",drawWordClock,0x0841,0,false},
+  {"SWISS RAIL",drawSwissRail,0xF79E,100,false,4,4,restSwiss},
+  {"WORD CLOCK",drawWordClock,0x0841,0,false,4,4,restMinute},
   {"LAVA LAMP",drawLavaLamp,0x1002,50,false},
   {"MATRIX",drawMatrix,0x0020,50,false},
-  {"ARCADE",drawArcade,0x0022,33,false,5,0,18},
-  {"CUSTOM",drawCustom,0x0841,80,false},
+  {"ARCADE",drawArcade,0x0022,33,false,5,18},
+  // A clip on CUSTOM has its own time. The rest of the picture changes each minute.
+  {"CUSTOM",drawCustom,0x0841,0,false,4,4,restMinute},
   {"DAY ARC",drawDayArc,0x0042,0,false},
   {"NIXIE",drawNixie,0x0820,120,false},
   {"CONSTELLATION",drawConstellation,0x0021,160,false},
   {"VESSEL",drawVessel,0x0062,120,false},
-  {"SEISMOGRAPH",drawSeismo,0x0862,120,false},
-  {"TIME CIRCUITS",drawTimeCircuits,0x0841,70,false,1}
+  {"SEISMOGRAPH",drawSeismo,0x0862,120,false,4,4,restSeismo},
+  {"TIME CIRCUITS",drawTimeCircuits,0x0841,70,false,1,4,restCircuits}
 };
 constexpr int faceCount=sizeof faces/sizeof faces[0];
 // Saved settings use these positions. Add new faces at the end, and leave CUSTOM here.

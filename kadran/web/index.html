@@ -617,6 +617,7 @@ body.modal-open{overflow:hidden;}
         <span class="panel-title">WI-FI &amp; BATTERY</span>
         <span class="spec mono" id="netInfo">PORTABLE</span>
       </div>
+      <div class="mono" id="powerInfo" style="font-size:10px;font-weight:800;color:var(--muted);margin-bottom:8px;"></div>
       <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
         <input class="field" id="wifiSsid" maxlength="32" placeholder="Home 2.4 GHz Wi-Fi name">
         <input class="field" id="wifiPass" type="password" maxlength="63" placeholder="Wi-Fi password (8-63 chars)">
@@ -1545,6 +1546,13 @@ function renderState(){
   document.getElementById('timeSource').textContent=state.source||'WATCH';
   renderSky();
   document.getElementById('netInfo').textContent=state.hubMode+' · '+state.ip;
+  const power=[];
+  if(state.asleep>=0)power.push('ASLEEP '+state.asleep+'% BEFORE THE HUB');
+  if(state.driftHours>0){
+    const d=state.driftMs/1000;
+    power.push(Math.abs(d).toFixed(1)+' S '+(d>=0?'SLOW':'FAST')+' AFTER '+state.driftHours.toFixed(1)+' H');
+  }
+  document.getElementById('powerInfo').textContent=power.join(' · ')||'NO MEASUREMENT YET';
   const tr=document.getElementById('timerReadout');
   const activeSec=state.timerActive?Math.round((state.timerTotalMs||0)/1000):0;
   document.querySelectorAll('#timerPresets [data-sec]').forEach(b=>{

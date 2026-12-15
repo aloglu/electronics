@@ -40,8 +40,12 @@ struct Schedule {
   bool armed=false;
   uint32_t due=0;
   bool ready(uint32_t now)const{return !armed || int32_t(now-due)>=0;}
+  int fails=0;
+  // Wait six hours after a success. After a failure wait 5, 10, 20, 40, then 60 minutes,
+  // so the clock does not search for a network all day when it is away from home.
   void after(uint32_t now,bool ok){
-    due=now+(ok?6UL*3600000:300000UL);
+    fails=ok?0:fails<5?fails+1:5;
+    due=now+(ok?6UL*3600000:fails==5?3600000UL:300000UL<<(fails-1));
     armed=true;
   }
 };

@@ -4,6 +4,7 @@ namespace deck {
 enum Gesture {None, Tap, DoubleTap, Hold};
 struct Button {
   bool raw=false, down=false, held=false, waiting=false;
+  bool idle()const{return !raw && !down && !waiting;}
   uint32_t changed=0, start=0, released=0;
   Gesture poll(bool sample,uint32_t now){
     if(sample!=raw){raw=sample;changed=now;}

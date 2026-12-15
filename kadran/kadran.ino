@@ -5,6 +5,7 @@
 #include <Adafruit_GC9A01A.h>
 #include "src/Faces.h"
 #include "src/Sync.h"
+#include "src/Nap.h"
 #include "src/Hub.h"
 
 Adafruit_GC9A01A lcd(D3,D1,D0);
@@ -14,6 +15,7 @@ deck::Sync clockSync;
 deck::Hub hub;
 uint8_t saved, savedFace, savedRot, savedOverlay, appliedRot;
 uint32_t changedAt, lastFrame;
+int64_t lastLook, nextLook;   // clock time in microseconds
 time_t lastSecond=-1;
 bool redraw=true;
 deck::Gesture pending=deck::None;
@@ -24,32 +26,33 @@ void sampleButton(){
 }
 
 // The screen cable is slow. A full picture takes about 58 ms, so send only what changed.
-// The screen is split into tiles of 16 x 16 pixels, and each tile keeps a checksum.
-uint32_t tiles[15][15];
+// The screen is split into tiles of 8 x 8 pixels, and each tile keeps a checksum.
+constexpr int tile=8, across=240/tile;
+uint32_t tiles[across][across];
 bool sendAll=true;
 
 void sendStrip(int y){
   const uint16_t* px=deck::pixels+(y-deck::topY)*240;
-  uint16_t changed=0;
-  for(int i=0;i<15;i++){
+  uint32_t changed=0;
+  for(int i=0;i<across;i++){
     uint32_t sum=2166136261u;
-    for(int j=0;j<16;j++){
-      const uint16_t* row=px+j*240+i*16;
-      for(int k=0;k<16;k+=2){
+    for(int j=0;j<tile;j++){
+      const uint16_t* row=px+j*240+i*tile;
+      for(int k=0;k<tile;k+=2){
         sum=(sum^(row[k]|uint32_t(row[k+1])<<16))*16777619u;
         sum^=sum>>15;
       }
     }
-    if(sendAll || sum!=tiles[y/16][i]){tiles[y/16][i]=sum;changed|=1<<i;}
+    if(sendAll || sum!=tiles[y/tile][i]){tiles[y/tile][i]=sum;changed|=1UL<<i;}
   }
   // Send each group of neighbouring tiles as one block
-  for(int i=0;i<15;i++)if(changed>>i&1){
+  for(int i=0;i<across;i++)if(changed>>i&1){
     int end=i;
-    while(end<15 && (changed>>end&1))end++;
-    int w=(end-i)*16;
+    while(end<across && (changed>>end&1))end++;
+    int w=(end-i)*tile;
     lcd.startWrite();
-    lcd.setAddrWindow(i*16,y,w,16);
-    for(int j=0;j<16;j++)lcd.writePixels(const_cast<uint16_t*>(px)+j*240+i*16,w);
+    lcd.setAddrWindow(i*tile,y,w,tile);
+    for(int j=0;j<tile;j++)lcd.writePixels(const_cast<uint16_t*>(px)+j*240+i*tile,w);
     lcd.endWrite();
     i=end;
   }
@@ -69,6 +72,8 @@ void setup(){
   delay(500);
   lcd.begin(16000000);
   lcd.setRotation(appliedRot);
+  const int screenPins[]={D0,D1,D3,D8,D10};
+  deck::nap.begin(D4,screenPins,5);
 }
 
 void loop(){
@@ -77,6 +82,7 @@ void loop(){
   if(pending!=deck::None){
     deck::Gesture g=pending;
     pending=deck::None;
+    deck::nap.pressed();
     // Dismiss active ping banner or finished timer with a tap
     if(!state.menu() && !hub.showInfo && g==deck::Tap &&
        (deck::canvas.pingActive(now) || (deck::canvas.timerActive && deck::canvas.timerRemainingMs(now)==0))){
@@ -106,7 +112,9 @@ void loop(){
   hub.poll(state,now);
   if(hub.dirty){redraw=true;hub.dirty=false;changedAt=now;}
   // pack() holds only four bits of the face number, so compare the face too
-  if((saved!=state.pack() || savedFace!=state.face || savedRot!=state.rotation || savedOverlay!=deck::canvas.overlay || hub.facePrefsDirty) && now-changedAt>=2000){
+  bool unsaved=clockSync.available && (saved!=state.pack() || savedFace!=state.face || savedRot!=state.rotation ||
+                                      savedOverlay!=deck::canvas.overlay || hub.facePrefsDirty);
+  if(unsaved && now-changedAt>=2000){
     if(clockSync.save(state)){
       saved=state.pack();savedFace=uint8_t(state.face);savedRot=state.rotation;
       if(clockSync.available && savedOverlay!=deck::canvas.overlay){
@@ -153,15 +161,18 @@ void loop(){
     clipTick=hub.stepClip(now,state.motion);
   }
 
+  // Draw again when a note goes away
+  static bool noted=false;
+  if(noted!=deck::canvas.pingActive(now)){noted=!noted;redraw=true;}
+
   timeval tv; gettimeofday(&tv,nullptr);
-  bool second=tv.tv_sec!=lastSecond;
+  int64_t look=tv.tv_sec*1000000LL+tv.tv_usec;
+  if(look<lastLook)redraw=true;  // the clock was set back
+  lastLook=look;
   bool full=redraw || clipTick || tv.tv_sec/60!=lastSecond/60;
-  int interval=state.motion?deck::faces[state.face].interval:0;
-  // Some faces rest for part of each second. The extra time lets the last move finish.
-  int busy=deck::faces[state.face].busy;
-  if(busy && tv.tv_usec/1000>busy+100)interval=0;
   bool timerTick=deck::canvas.timerActive && (now-lastFrame>=250);
-  if((state.menu() || hub.showInfo)?redraw:(full || second || timerTick || (interval && now-lastFrame>=uint32_t(interval)))){
+  bool still=state.menu() || hub.showInfo;
+  if(still?redraw:(full || timerTick || look>=nextLook)){
     lastFrame=now;
     // Send the whole picture once a minute, in case the cable had a fault
     if(tv.tv_sec/60!=lastSecond/60)sendAll=true;
@@ -169,6 +180,7 @@ void loop(){
     deck::sky.update(tv.tv_sec);
     deck::Moment t(local,tv.tv_usec/1000,state.twelve,state.motion,
                    state.faceTheme[state.face],state.faceOpt[state.face],state.metroCode,state.dialText);
+    nextLook=look/1000*1000+deck::faces[state.face].next(t)*1000LL;
     for(int band=0;band<3;band++){
       if(!full && !state.menu() && !hub.showInfo && !deck::canvas.timerActive && !deck::canvas.pingActive(now)){
         if(state.face==0 && band!=2)continue;
@@ -180,15 +192,30 @@ void loop(){
       }else{
         deck::paintBand(state,t,band,clockSync.status,clockSync.source,hub.statusLabel(),now);
       }
-      for(int y=0;y<deck::bandHeight;y+=16){
+      for(int y=0;y<deck::bandHeight;y+=tile){
         sendStrip(deck::topY+y);
         sampleButton();
-        if(hub.active && (y&16))hub.poll(state,millis());
+        if(hub.active && (y&31)==16)hub.poll(state,millis());
       }
     }
     lastSecond=tv.tv_sec;
     redraw=false;
     if(full)sendAll=false;  // a part of the screen can stay undrawn in other frames
   }
-  delay(2);
+
+  // Rest until something can change, at most until the next second
+  gettimeofday(&tv,nullptr);
+  look=tv.tv_sec*1000000LL+tv.tv_usec;
+  uint32_t after=millis();
+  int wait=1000-int(tv.tv_usec/1000);
+  if(!still){
+    wait=deck::lo(wait,int(deck::clamp(int((nextLook-look)/1000),0,1000)));
+    if(deck::canvas.timerActive)wait=deck::lo(wait,250-int(after-lastFrame));
+    if(state.face==deck::customFaceIndex && deck::canvas.hasClip && state.motion)
+      wait=deck::lo(wait,int(1000/deck::canvas.clipFps)-int(after-deck::canvas.clipLastMs));
+  }
+  sampleButton();
+  bool working=redraw || unsaved || pending!=deck::None || !button.idle() || hub.active || clockSync.running;
+  if(working)delay(2);
+  else deck::nap.rest(wait);
 }
