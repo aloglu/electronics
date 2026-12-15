@@ -44,7 +44,7 @@ int main(){
     sky=Sky{};sky.place(41.01f,28.98f);sky.update(at(2026,12,14,21,0));
   }
   State st;
-  assert(faceCount==17 && !strcmp(faces[customFaceIndex].name,"CUSTOM"));
+  assert(faceCount==18 && !strcmp(faces[customFaceIndex].name,"CUSTOM"));
   Button b;
   assert(b.poll(true,4)==None && b.poll(false,20)==None);
   assert(b.poll(true,40)==None && b.poll(true,72)==None);
@@ -74,6 +74,16 @@ int main(){
   tm plain={};plain.tm_mday=1;
   assert(Moment(plain,0,false,true,0,0,"IST","").brand[0]==0);
   assert(!strcmp(Moment(plain,0,false,true,0,0,"IST","HELLO").brand,"HELLO"));
+  // Dates and names for TIME CIRCUITS. Empty is allowed, and a bad date changes nothing.
+  Circuits own;
+  assert(Circuits::setDate(own.to,"2000-02-29T23:59") && !strcmp(own.to,"2000-02-29T23:59"));
+  assert(!Circuits::setDate(own.to,"1900-02-29T00:00") && !Circuits::setDate(own.to,"2015-10-21T24:00"));
+  assert(!Circuits::setDate(own.to,"2015-10-21 04:29") && !Circuits::setDate(own.to,"2015-10-21T04:29:00"));
+  assert(!strcmp(own.to,"2000-02-29T23:59"));
+  assert(Circuits::setDate(own.to,"") && !own.to[0]);
+  own.setName(0,"hill \"valley\"");assert(!strcmp(own.names[0],"HILL VALLEY"));
+  own.setName(1,"");assert(!own.names[1][0]);
+  own.setName(2,"A name that is much too long");assert(strlen(own.names[2])==18);
   canvas.setPing("coffee break",1000,5000);
   assert(canvas.pingActive(1000) && canvas.pingActive(5999) && !canvas.pingActive(6000));
   canvas.clearPing();
@@ -118,12 +128,12 @@ int main(){
   for(int place=0;place<2;place++){
     sky=Sky{};
     if(place)sky.place(-36.85f,174.76f);
-    for(int i=0;i<faceCount;i++)for(int look=0;look<faces[i].themes*4;look++){
+    for(int i=0;i<faceCount;i++)for(int look=0;look<faces[i].themes*faces[i].opts;look++){
       st.face=i;
       for(int j=0;j<6;j++){
         v.tm_hour=j*4+3;v.tm_min=(look*7+j*13)%60;v.tm_sec=j?j*11:0;v.tm_yday=j?j*70:0;
         sky.update(1797206400+j*14400);
-        Moment t(v,j*190,j%2,j%3,look>>2,look&3,j%2?"IST":"",j%2?"KADRAN":"");
+        Moment t(v,j*190,j%2,j%3,look/faces[i].opts,look%faces[i].opts,j%2?"IST":"",j%2?"KADRAN":"");
         for(int again=0;again<2;again++)for(int k=0;k<3;k++){
           paintBand(st,t,k,"OFF","USB");
           if(!again)memcpy(first+k*240*bandHeight,pixels,sizeof pixels);

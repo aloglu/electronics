@@ -105,7 +105,7 @@ inline void stars(int count,int color){
 }
 struct Moment {
   char hm[6], date[11], dateBefore[11], sec[3], previous[6], full[9];
-  int s, hour, minute, ms, yday;
+  int s, hour, minute, ms, yday, day, month, year;  // month is 0 to 11
   bool twelve, motion;
   const char* period;
   uint8_t theme=0, opt=0;
@@ -113,6 +113,7 @@ struct Moment {
   char brand[11]={'K','A','D','R','A','N',0};
   Moment(const tm& t,int fraction,bool twelveHour,bool animate,uint8_t th=0,uint8_t op=0,const char* code="IST",const char* br="KADRAN"):
       s(t.tm_sec),hour(t.tm_hour),minute(t.tm_min),ms(fraction),yday(t.tm_yday),
+      day(t.tm_mday),month(t.tm_mon),year(t.tm_year+1900),
       twelve(twelveHour),motion(animate),theme(th),opt(op){
     if(code){strncpy(tag,code,3);tag[3]=0;}
     if(br){strncpy(brand,br,10);brand[10]=0;}

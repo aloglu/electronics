@@ -2,6 +2,7 @@
 #include "Controls.h"
 #include "Clock.h"
 #include "Sky.h"
+#include "Circuits.h"
 #include <Preferences.h>
 #include <WiFi.h>
 #include <esp_netif_sntp.h>
@@ -39,6 +40,10 @@ struct Sync {
       strncpy(st.metroCode,mc.c_str(),3);st.metroCode[3]=0;  // may be empty
       String dt=store.getString("dtxt","KADRAN");
       strncpy(st.dialText,dt.c_str(),10);st.dialText[10]=0;  // may be empty
+      Circuits::setDate(circuits.to,store.getString("tcto",circuits.to).c_str());
+      Circuits::setDate(circuits.from,store.getString("tcfrom",circuits.from).c_str());
+      const char* keys[3]={"tcn0","tcn1","tcn2"};
+      for(int i=0;i<3;i++){String name=store.getString(keys[i],circuits.names[i]);circuits.setName(i,name.c_str());}
       if(store.getBytesLength("net")==sizeof net)store.getBytes("net",&net,sizeof net);
       zone=store.getString("zone","UTC0");
       if(store.isKey("lat") && store.isKey("lon"))sky.place(store.getFloat("lat",0),store.getFloat("lon",0));
@@ -93,6 +98,10 @@ struct Sync {
     store.putChar("boot",st.bootFace);
     store.putString("mcode",st.metroCode);
     store.putString("dtxt",st.dialText);
+    store.putString("tcto",circuits.to);
+    store.putString("tcfrom",circuits.from);
+    const char* keys[3]={"tcn0","tcn1","tcn2"};
+    for(int i=0;i<3;i++)store.putString(keys[i],circuits.names[i]);
   }
   bool locate(const char* text){
     if(!available)return false;

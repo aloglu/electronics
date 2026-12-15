@@ -20,9 +20,13 @@ To change a map, read the notes at the top of `tools/make_globe.py` and run it.
 
 `Type.h` holds large smooth numerals and letters. `Smooth.h` draws them.
 To add a size or a letter, read the notes at the top of `tools/make_type.py` and run it.
+ARCADE has eight games in `Arcade.h`. Its option number is the game (0 to 8) plus 9 for the old screen.
+Game 8 is SHUFFLE, which changes the game every five minutes.
+TIME CIRCUITS reads its dates and names from [Circuits.h](../Circuits.h). You can change them in the Hub.
+
 `MetroMap.h` holds the METRO map. To change it, edit and run `tools/make_metro.py`.
 
-In `Faces.h`, each face has a time between pictures in milliseconds. It can also have a theme count and a rest time.
+In `Faces.h`, each face has a time between pictures in milliseconds. It can also have a theme count, a rest time, and a count of option values.
 The sketch sends only the parts of the screen that changed, so small movements can be smooth.
 
 To see a face without the board, run `python3 tools/preview.py orbital --themes`.

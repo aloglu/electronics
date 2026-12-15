@@ -113,7 +113,7 @@ def main():
     parser.add_argument('face', nargs='?', help='face name or number; leave out for all faces')
     parser.add_argument('--themes', action='store_true', help='show all themes of the face')
     parser.add_argument('--theme', type=int, default=0)
-    parser.add_argument('--opt', type=int, default=0, choices=range(4), help='face option value')
+    parser.add_argument('--opt', type=int, default=0, help='face option value (0 to 17 for ARCADE, 0 to 3 for the others)')
     parser.add_argument('--date', default='2026-12-14', help='YYYY-MM-DD')
     parser.add_argument('--time', default='21:48:37', help='HH:MM:SS')
     parser.add_argument('--ms', type=int, default=360, help='milliseconds into the second')

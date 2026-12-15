@@ -18,6 +18,7 @@
 #include "faces/Constellation.h"
 #include "faces/Vessel.h"
 #include "faces/Seismo.h"
+#include "faces/TimeCircuits.h"
 namespace deck {
 struct Face {
   const char* name;
@@ -26,6 +27,7 @@ struct Face {
   bool corner;  // show AM/PM at the bottom, for faces that do not show it themselves
   int themes=4;
   int busy=0;   // if not 0, motion is only in this many ms at the start of each second
+  int opts=4;   // how many option values the Hub can set
 };
 const Face faces[]={
   {"TERMINAL",drawTerminal,crt,250,false},
@@ -38,13 +40,14 @@ const Face faces[]={
   {"WORD CLOCK",drawWordClock,0x0841,0,false},
   {"LAVA LAMP",drawLavaLamp,0x1002,50,false},
   {"MATRIX",drawMatrix,0x0020,50,false},
-  {"ARCADE",drawArcade,0x0022,120,true},
+  {"ARCADE",drawArcade,0x0022,33,false,5,0,18},
   {"CUSTOM",drawCustom,0x0841,80,false},
   {"DAY ARC",drawDayArc,0x0042,0,false},
   {"NIXIE",drawNixie,0x0820,120,false},
   {"CONSTELLATION",drawConstellation,0x0021,160,false},
   {"VESSEL",drawVessel,0x0062,120,false},
-  {"SEISMOGRAPH",drawSeismo,0x0862,120,false}
+  {"SEISMOGRAPH",drawSeismo,0x0862,120,false},
+  {"TIME CIRCUITS",drawTimeCircuits,0x0841,70,false,1}
 };
 constexpr int faceCount=sizeof faces/sizeof faces[0];
 // Saved settings use these positions. Add new faces at the end, and leave CUSTOM here.

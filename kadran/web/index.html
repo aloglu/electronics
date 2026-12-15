@@ -279,6 +279,23 @@ input,textarea{
   font-size:11px;font-weight:900;letter-spacing:.06em;
   position:relative;overflow:hidden;
 }
+/* CUSTOM is the user's own face, so its card has a paint ring and a folded corner */
+.face-card.yours{position:relative;}
+.face-card.yours::after{
+  content:"";position:absolute;top:0;right:0;
+  border-style:solid;border-width:0 24px 24px 0;
+  border-color:transparent var(--blue) transparent transparent;
+}
+.paint-ring{
+  width:64px;height:64px;border-radius:50%;padding:5px;
+  background:conic-gradient(var(--red) 0 25%,var(--yellow) 0 50%,var(--green) 0 75%,var(--blue) 0);
+}
+.face-card.active .paint-ring{box-shadow:0 0 0 2px #191816;}
+.paint-ring span{
+  width:100%;height:100%;border-radius:50%;
+  border:2.5px solid var(--border);background:#191816;color:#FAF7F0;
+  display:flex;align-items:center;justify-content:center;
+}
 .face-name{font-size:11px;font-weight:900;letter-spacing:.08em;text-align:center;}
 
 /* Inputs (16px prevents iOS Safari auto-zoom on focus) */
@@ -358,6 +375,7 @@ body.modal-open{overflow:hidden;}
   content:"";width:44px;height:5px;border-radius:3px;
   background:var(--border);opacity:.55;
 }
+.circuit-label{display:block;font-size:10px;font-weight:800;color:var(--muted);margin:10px 0 5px;}
 .face-badges{
   display:flex;gap:4px;flex-wrap:nowrap;justify-content:center;align-items:center;
   min-height:20px;width:100%;overflow:hidden;
@@ -653,6 +671,18 @@ body.modal-open{overflow:hidden;}
       </div>
     </div>
 
+    <div id="fcCircuitWrap" style="display:none;margin-bottom:10px;">
+      <label class="mono circuit-label" for="tcTo">DESTINATION DATE (EMPTY = ROW OFF)</label>
+      <input class="field mono" type="datetime-local" id="tcTo" min="0001-01-01T00:00" max="9999-12-31T23:59" onchange="saveCircuit('tcto',this)">
+      <label class="mono circuit-label" for="tcFrom">LAST DEPARTED DATE (EMPTY = ROW OFF)</label>
+      <input class="field mono" type="datetime-local" id="tcFrom" min="0001-01-01T00:00" max="9999-12-31T23:59" onchange="saveCircuit('tcfrom',this)">
+      <label class="mono circuit-label" for="tcN0">ROW NAMES (EMPTY = NO NAME)</label>
+      <input class="field mono" id="tcN0" maxlength="18" aria-label="Top row name" onchange="saveCircuit('tcn0',this)">
+      <input class="field mono" id="tcN1" maxlength="18" aria-label="Middle row name" style="margin-top:6px;" onchange="saveCircuit('tcn1',this)">
+      <input class="field mono" id="tcN2" maxlength="18" aria-label="Bottom row name" style="margin-top:6px;" onchange="saveCircuit('tcn2',this)">
+      <button class="btn sm" style="margin-top:8px;" onclick="resetCircuits()">RESET TO THE FILM</button>
+    </div>
+
     <div class="row stretch" style="margin-top:12px;padding-top:10px;border-top:2px solid var(--border);">
       <button class="btn sm" id="fcBootBtn" onclick="toggleBootFace()">SET BOOT FACE</button>
       <button class="btn sm" id="fcHideBtn" onclick="toggleFaceHide()">IN ROTATION</button>
@@ -783,8 +813,11 @@ const FACE_STYLE=[
   {bg:'#140A06',fg:'#FF9628',tag:'21'},
   {bg:'#02040E',fg:'#96BEFF',tag:'✦'},
   {bg:'#084670',fg:'#BEFFFA',tag:'~~~'},
-  {bg:'#163232',fg:'#F6F0E0',tag:'/\\/\\'}
+  {bg:'#163232',fg:'#F6F0E0',tag:'/\\/\\'},
+  {bg:'#0A0809',fg:'#40FF48',tag:'1985'}
 ];
+
+const PENCIL='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 20l1.2-4.6L16.6 4a1.8 1.8 0 0 1 2.6 0l.8.8a1.8 1.8 0 0 1 0 2.6L8.6 18.8 4 20z"/><path d="M14.5 6.2l3.3 3.3"/></svg>';
 
 // Per-face customization metadata
 const FACE_CFG={
@@ -798,21 +831,26 @@ const FACE_CFG={
   7:{tLabel:'GLOW COLOR',themes:['AMBER','WHITE','MINT','VERMILION'],oLabel:'LETTERS',opts:['GLOW','FLAT','WORDS ONLY']},
   8:{tLabel:'WAX PALETTE',themes:['SUNSET','ACID','OCEAN','VIOLET'],oLabel:'FLOW SPEED',opts:['CALM','BOIL'],o2Label:'DATE',opts2:['SHOW','HIDE']},
   9:{tLabel:'RAIN COLOR',themes:['GREEN','RED','GOLD','CYAN'],oLabel:'DENSITY',opts:['DENSE','SPARSE']},
-  10:{tLabel:'ARCADE PALETTE',themes:['CLASSIC','PINK','MINT','AMBER'],oLabel:'TRACK MODE',opts:['EAT DOTS','RAINBOW']},
+  10:{tLabel:'ARCADE PALETTE',themes:['ARCADE','NEON','HANDHELD','AMBER','CANDY'],oLabel:'GAME',opts:['MAZE','INVADERS','BLOCKS','SNAKE','BRICKS','TENNIS','RACER','ROCKS','SHUFFLE'],o2Label:'SCREEN',opts2:['CLEAN','OLD TUBE']},
   12:{tLabel:'SKY',themes:['DUSK','DAYLIGHT','MONO','AURORA'],oLabel:'MIDNIGHT',opts:['BOTTOM','TOP']},
   13:{tLabel:'GAS',themes:['NEON','ARGON','MERCURY','NIGHT'],oLabel:'SECONDS',opts:['BAR','DOTS','OFF']},
   14:{tLabel:'SKY',themes:['DEEP SKY','AURORA','ROSE','CHART'],oLabel:'LINES',opts:['DRAW IN','STEADY']},
   15:{tLabel:'LIQUID',themes:['LAGOON','EMBER','INK','MATCHA'],oLabel:'WATER',opts:['FILLS','DRAINS']},
-  16:{tLabel:'PAPER',themes:['STATION','SMOKED','NIGHT','BLUEPRINT'],oLabel:'PAPER SPEED',opts:['SLOW','FAST']}
+  16:{tLabel:'PAPER',themes:['STATION','SMOKED','NIGHT','BLUEPRINT'],oLabel:'PAPER SPEED',opts:['SLOW','FAST']},
+  17:{oLabel:'SMALL PLATES',opts:['SHOW','HIDE'],o2Label:'HOURLY TIME JUMP',opts2:['ON','OFF'],circuits:true}
 };
+
+// The dates and names from the film, for TIME CIRCUITS
+const CIRCUIT_FILM={circuitTo:'1955-11-05T06:00',circuitFrom:'1985-10-26T01:20',circuitNames:['DESTINATION TIME','PRESENT TIME','LAST TIME DEPARTED']};
 
 let demoMode=false;
 let state={
   face:0,customFace:11,bootFace:-1,
-  faces:['TERMINAL','FLIP CLOCK','RADAR','METRO','ORBITAL','RAIN','SWISS RAIL','WORD CLOCK','LAVA LAMP','MATRIX','ARCADE','CUSTOM','DAY ARC','NIXIE','CONSTELLATION','VESSEL','SEISMOGRAPH'],
+  faces:['TERMINAL','FLIP CLOCK','RADAR','METRO','ORBITAL','RAIN','SWISS RAIL','WORD CLOCK','LAVA LAMP','MATRIX','ARCADE','CUSTOM','DAY ARC','NIXIE','CONSTELLATION','VESSEL','SEISMOGRAPH','TIME CIRCUITS'],
   twelve:false,motion:true,rotation:0,overlay:1,wifiConfigured:false,hubMode:'DEMO',ip:'LOCAL',source:'PHONE TIME',
   timerActive:false,timerRemainingMs:0,timerTotalMs:0,
-  faceTheme:new Array(17).fill(0),faceOpt:new Array(17).fill(0),hiddenMask:0,metroCode:'IST',dialText:'KADRAN',hasBrandSprite:false
+  faceTheme:new Array(18).fill(0),faceOpt:new Array(18).fill(0),hiddenMask:0,metroCode:'IST',dialText:'KADRAN',hasBrandSprite:false,
+  ...CIRCUIT_FILM
 };
 
 // Canvas state
@@ -1477,14 +1515,17 @@ function renderState(){
     const hidden=!!((mask>>>idx)&1);
     const isBoot=(bf===idx);
     const card=document.createElement('button');
-    card.className='face-card'+(state.face===idx?' active':'');
+    const yours=idx===(state.customFace??11);
+    card.className='face-card'+(state.face===idx?' active':'')+(yours?' yours':'');
     if(hidden)card.style.opacity='0.52';
     let badges='';
+    if(yours&&state.face!==idx)badges+='<span class="face-tag mono">YOURS</span>';
     if(isBoot)badges+='<span class="face-tag boot mono">BOOT</span>';
     if(hidden)badges+='<span class="face-tag mono">HIDDEN</span>';
     if(state.face===idx)badges+='<span class="face-tag mono">TAP TO TUNE</span>';
     card.innerHTML=
-      '<div class="mini-dial mono" style="background:'+st.bg+';color:'+st.fg+';">'+st.tag+'</div>'+
+      (yours?'<div class="paint-ring"><span>'+PENCIL+'</span></div>':
+        '<div class="mini-dial mono" style="background:'+st.bg+';color:'+st.fg+';">'+st.tag+'</div>')+
       '<div class="face-name mono">'+name+'</div>'+
       '<div class="face-badges">'+badges+'</div>';
     card.onclick=()=>{
@@ -1610,12 +1651,14 @@ function renderFaceCustomizer(){
   const o2Wrap=document.getElementById('fcOpt2Wrap');
   const mWrap=document.getElementById('fcMetroWrap');
   const bWrap=document.getElementById('fcBrandWrap');
+  const cWrap=document.getElementById('fcCircuitWrap');
+  cWrap.style.display=cfg&&cfg.circuits?'block':'none';
   if(!cfg){
     tWrap.style.display='none';oWrap.style.display='none';o2Wrap.style.display='none';
     mWrap.style.display='none';bWrap.style.display='none';
     return;
   }
-  tWrap.style.display='block';
+  tWrap.style.display=cfg.themes?'block':'none';
   oWrap.style.display='block';
   o2Wrap.style.display=cfg.opts2?'block':'none';
   mWrap.style.display=cfg.metro?'block':'none';
@@ -1628,13 +1671,20 @@ function renderFaceCustomizer(){
     const bi=document.getElementById('brandInput');
     if(document.activeElement!==bi && !state.hasBrandSprite)bi.value=state.dialText??'KADRAN';
   }
+  if(cfg.circuits){
+    const names=state.circuitNames||CIRCUIT_FILM.circuitNames;
+    [['tcTo',state.circuitTo],['tcFrom',state.circuitFrom],['tcN0',names[0]],['tcN1',names[1]],['tcN2',names[2]]].forEach(([id,v])=>{
+      const el=document.getElementById(id);
+      if(document.activeElement!==el)el.value=v??'';
+    });
+  }
   const curT=(state.faceTheme&&state.faceTheme[idx])||0;
   const curO=(state.faceOpt&&state.faceOpt[idx])||0;
-  document.getElementById('fcThemeLabel').textContent=cfg.tLabel;
+  document.getElementById('fcThemeLabel').textContent=cfg.tLabel||'';
   const tSeg=document.getElementById('fcThemeSeg');
   tSeg.innerHTML='';
-  tSeg.classList.toggle('many',cfg.themes.length>4);
-  cfg.themes.forEach((lbl,i)=>{
+  tSeg.classList.toggle('many',(cfg.themes||[]).length>4);
+  (cfg.themes||[]).forEach((lbl,i)=>{
     const b=document.createElement('button');
     b.textContent=lbl;
     if(curT===i)b.className='active';
@@ -1644,8 +1694,9 @@ function renderFaceCustomizer(){
   document.getElementById('fcOptLabel').textContent=cfg.oLabel;
   const oSeg=document.getElementById('fcOptSeg');
   oSeg.innerHTML='';
-  // With two option rows, bit 0 is the first row and bit 1 is the second
-  const two=!!cfg.opts2, first=two?curO&1:curO, second=curO>>1;
+  oSeg.classList.toggle('many',cfg.opts.length>4);
+  // With two option rows, the saved number is first + second * (number of choices in the first row)
+  const two=!!cfg.opts2, n1=cfg.opts.length, first=two?curO%n1:curO, second=Math.floor(curO/n1);
   const row=(seg,labels,cur,value)=>labels.forEach((lbl,i)=>{
     const b=document.createElement('button');
     b.textContent=lbl;
@@ -1653,12 +1704,12 @@ function renderFaceCustomizer(){
     b.onclick=()=>postState({fidx:idx,fopt:value(i)});
     seg.appendChild(b);
   });
-  row(oSeg,cfg.opts,first,i=>two?i|second<<1:i);
+  row(oSeg,cfg.opts,first,i=>two?i+second*n1:i);
   const o2Seg=document.getElementById('fcOpt2Seg');
   o2Seg.innerHTML='';
   if(two){
     document.getElementById('fcOpt2Label').textContent=cfg.o2Label;
-    row(o2Seg,cfg.opts2,second,i=>first|i<<1);
+    row(o2Seg,cfg.opts2,second,i=>first+i*n1);
   }
 }
 
@@ -1680,6 +1731,22 @@ function saveMetroCode(){
   const raw=(document.getElementById('metroCodeInput').value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3);
   postState({mcode:raw});
   toast(raw?'CODE: '+raw:'CODE REMOVED');
+}
+
+function saveCircuit(key,el){
+  // A date that is only half typed reads as empty, so wait for the rest
+  if(el.validity&&el.validity.badInput)return;
+  const date=el.type==='datetime-local';
+  const v=date?el.value.slice(0,16):el.value.trim().toUpperCase().replace(/[^\x20-\x7E]|["\\]/g,'').slice(0,18);
+  if(date&&v&&!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(v)){toast('DATE NOT VALID');return;}
+  postState({[key]:v});
+  toast(v?'SAVED':date?'ROW OFF':'NAME REMOVED');
+}
+
+function resetCircuits(){
+  const f=CIRCUIT_FILM;
+  postState({tcto:f.circuitTo,tcfrom:f.circuitFrom,tcn0:f.circuitNames[0],tcn1:f.circuitNames[1],tcn2:f.circuitNames[2]});
+  toast('RESET TO THE FILM');
 }
 
 async function saveBrandLabel(){
@@ -1749,6 +1816,9 @@ async function postState(params){
         else state.hiddenMask&=~(1<<fi);
       }
     }
+    if('tcto' in params)state.circuitTo=params.tcto;
+    if('tcfrom' in params)state.circuitFrom=params.tcfrom;
+    state.circuitNames=(state.circuitNames||CIRCUIT_FILM.circuitNames).map((n,i)=>params['tcn'+i]??n);
     if('mcode' in params)state.metroCode=params.mcode;
     if('dtxt' in params){state.dialText=params.dtxt;state.hasBrandSprite=false;}
     renderState();

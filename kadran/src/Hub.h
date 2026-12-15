@@ -309,7 +309,17 @@ struct Hub {
     j += st.metroCode;
     j += "\",\"dialText\":\"";
     j += st.dialText;
-    j += "\",\"located\":";
+    j += "\",\"circuitTo\":\"";
+    j += circuits.to;
+    j += "\",\"circuitFrom\":\"";
+    j += circuits.from;
+    j += "\",\"circuitNames\":[";
+    for (int i = 0; i < 3; ++i) {
+      j += i ? ",\"" : "\"";
+      j += circuits.names[i];
+      j += '"';
+    }
+    j += "],\"located\":";
     j += sky.located ? "true" : "false";
     if (sky.located) {
       j += ",\"lat\":";
@@ -411,7 +421,8 @@ struct Hub {
             dirty = true;
           }
           if (server.hasArg("fopt")) {
-            st.faceOpt[fi] = uint8_t(server.arg("fopt").toInt()) & 3;
+            int op = server.arg("fopt").toInt();
+            st.faceOpt[fi] = op >= 0 && op < faces[fi].opts ? uint8_t(op) : 0;
             facePrefsDirty = true;
             dirty = true;
           }
@@ -445,6 +456,17 @@ struct Hub {
         if (fsReady && LittleFS.exists("/brand.bin")) LittleFS.remove("/brand.bin");
         facePrefsDirty = true;
         dirty = true;
+      }
+      // Dates and names for TIME CIRCUITS. An empty value is allowed.
+      if (server.hasArg("tcto") && Circuits::setDate(circuits.to, server.arg("tcto").c_str())) facePrefsDirty = dirty = true;
+      if (server.hasArg("tcfrom") && Circuits::setDate(circuits.from, server.arg("tcfrom").c_str())) facePrefsDirty = dirty = true;
+      for (int i = 0; i < 3; ++i) {
+        const char* key[3] = {"tcn0", "tcn1", "tcn2"};
+        if (!server.hasArg(key[i])) continue;
+        String name = server.arg(key[i]);
+        name.trim();
+        circuits.setName(i, name.c_str());
+        facePrefsDirty = dirty = true;
       }
       if (server.hasArg("mcode")) {
         String mc = server.arg("mcode");

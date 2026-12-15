@@ -35,7 +35,7 @@ int main(int argc,char** argv){
   st.twelve=a[3];
   st.motion=a[4];
   st.faceTheme[st.face]=uint8_t(a[1]%faces[st.face].themes);
-  st.faceOpt[st.face]=uint8_t(a[2]&3);
+  st.faceOpt[st.face]=uint8_t(a[2]%faces[st.face].opts);
   Moment t(local,a[11],st.twelve,st.motion,st.faceTheme[st.face],st.faceOpt[st.face],st.metroCode,st.dialText);
   for(int band=0;band<3;band++){
     paintBand(st,t,band,"USB","USB TIME");

@@ -5,6 +5,7 @@ The Arduino sketch uses these files to read the button, keep time, and draw the 
 - `Clock.h` checks dates and sets the time.
 - `Controls.h` reads button presses and stores the menu choices.
 - `Sync.h` saves settings and gets the time from USB or Wi-Fi.
+- `Circuits.h` stores the dates and names for the TIME CIRCUITS face.
 - `Paint.h` draws text and shapes.
 - `Canvas.h` stores the custom 240×240 canvas, animated clip state, clock overlay, timer, and ping banner.
 - `Hub.h` runs the on-demand Wi-Fi Hub (LAN or portable AP) and HTTP API.
