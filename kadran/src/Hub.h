@@ -31,10 +31,8 @@ struct Hub {
   uint32_t lastActivity = 0;
   static constexpr uint32_t idleTimeoutMs = 10UL * 60UL * 1000UL; // 10 min battery-friendly timeout
 
-  char badge[16] = "OFF";
-  char line1[32] = "";
-  char line2[32] = "";
-  char line3[32] = "";
+  HubView view;
+  uint32_t lastCount = 0;
 
   File clipFile;
   File uploadFile;
@@ -53,7 +51,7 @@ struct Hub {
   const char* statusLabel() const {
     if (!active) return "OFF";
     if (connecting) return "WAIT";
-    return isAP ? "AP" : "LAN";
+    return "ON";
   }
 
   static uint16_t* allocPixels(size_t count) {
@@ -191,10 +189,9 @@ struct Hub {
     IPAddress ip = WiFi.softAPIP();
     dns.start(53, "*", ip);
     MDNS.begin("kadran");
-    strcpy(badge, "AP MODE");
-    strcpy(line1, "WIFI: KADRAN-HUB");
-    snprintf(line2, sizeof line2, "HTTP://%s", ip.toString().c_str());
-    strcpy(line3, "NO PASSWORD");
+    view.mode = HubView::Direct;
+    view.phone = false;
+    snprintf(view.ip, sizeof view.ip, "%s", ip.toString().c_str());
     lastActivity = now;
     dirty = true;
     startServer();
@@ -216,11 +213,8 @@ struct Hub {
       WiFi.setSleep(false);
       WiFi.setAutoReconnect(true);
       WiFi.begin(sync.net.name, sync.net.key);
-      strcpy(badge, "CONNECTING");
-      strncpy(line1, sync.net.name, sizeof(line1) - 1);
-      line1[sizeof(line1) - 1] = 0;
-      strcpy(line2, "JOINING WI-FI...");
-      strcpy(line3, "AP FALLBACK IN 7S");
+      view.mode = HubView::Joining;
+      snprintf(view.name, sizeof view.name, "%s", sync.net.name);
     } else {
       startAP(now);
     }
@@ -244,7 +238,6 @@ struct Hub {
     isAP = false;
     showInfo = false;
     st.hub = false;
-    strcpy(badge, "OFF");
     dirty = true;
   }
 
@@ -821,10 +814,8 @@ struct Hub {
         connecting = false;
         isAP = false;
         MDNS.begin("kadran");
-        strcpy(badge, "HOME WI-FI");
-        strcpy(line1, "HTTP://KADRAN.LOCAL");
-        snprintf(line2, sizeof line2, "HTTP://%s", WiFi.localIP().toString().c_str());
-        strcpy(line3, "OPEN ON PHONE");
+        view.mode = HubView::Home;
+        snprintf(view.ip, sizeof view.ip, "%s", WiFi.localIP().toString().c_str());
         lastActivity = now;
         dirty = true;
         startServer();
@@ -833,7 +824,15 @@ struct Hub {
       }
       return;
     }
-    if (isAP) dns.processNextRequest();
+    if (isAP) {
+      dns.processNextRequest();
+      // Show the next code when a phone joins
+      if (now - lastCount >= 500) {
+        lastCount = now;
+        bool phone = WiFi.softAPgetStationNum() > 0;
+        if (phone != view.phone) { view.phone = phone; if (showInfo) dirty = true; }
+      }
+    }
     if (serverStarted) server.handleClient();
     if (active && int32_t(millis() - lastActivity) >= int32_t(idleTimeoutMs)) {
       stop(st);

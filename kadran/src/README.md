@@ -11,7 +11,8 @@ The Arduino sketch uses these files to read the button, keep time, and draw the 
 - `Nap.h` puts the board to sleep between pictures and measures how long it sleeps.
 - `Hub.h` runs the on-demand Wi-Fi Hub (LAN or portable AP) and HTTP API.
 - `WebApp.h` holds the gzipped phone web app generated from `web/index.html`.
-- `Faces.h` lists the [clock faces](faces/README.md) and draws the menu.
+- `Menu.h` draws SETUP and the Hub screen, and makes the QR codes.
+- `Faces.h` lists the [clock faces](faces/README.md).
 
 Use the board and libraries in the [project guide](../README.md).
 Compile the whole sketch from the project folder. These files cannot run alone.

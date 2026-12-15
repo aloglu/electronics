@@ -1,4 +1,5 @@
 #include "../src/Faces.h"
+#include <initializer_list>
 #include "../src/Clock.h"
 #include <cassert>
 #include <cstdlib>
@@ -95,7 +96,24 @@ int main(){
   assert(canvas.timerActive && canvas.timerRemainingMs(1000)==60000 && canvas.timerRemainingMs(61000)==0);
   canvas.stopTimer();
   assert(!canvas.timerActive);
-  for(int j=0;j<3;j++){topY=j*bandHeight;drawHubScreen("AP MODE","WIFI: KADRAN-HUB","HTTP://192.168.4.1","NO PASSWORD");}
+  HubView view;
+  strcpy(view.name,"A network name with 32 letters..");strcpy(view.ip,"255.255.255.255");
+  for(auto mode:{HubView::Joining,HubView::Home,HubView::Direct})for(int phone=0;phone<2;phone++){
+    view.mode=mode;view.phone=phone;
+    for(int j=0;j<3;j++){topY=j*bandHeight;drawHubScreen(view,2500);}
+  }
+  // A QR reader read this picture correctly. The sum finds later changes.
+  Qr code;code.make("http://kadran.local");
+  uint32_t sum=0;
+  for(uint32_t row:code.dark)sum=sum*31+row;
+  assert(sum==378493273u);
+  // The knob takes the short way round, then stops
+  Dial knobTest;
+  assert(!knobTest.step(5,0,true,1000) && knobTest.pos==5);
+  assert(knobTest.step(0,0,true,1033) && knobTest.pos>5);
+  for(int i=2;i<40;i++)knobTest.step(0,0,true,1000+i*33);
+  assert(knobTest.pos==0 && !knobTest.step(0,0,true,3000));
+  assert(!knobTest.step(0,100,true,3033) && !knobTest.step(0,340,true,3050) && knobTest.step(0,900,true,3066) && knobTest.hold==1);
   for(int i=0;i<faceCount;i++){
     st.face=i;
     State next;next.restore(st.pack(),faceCount);

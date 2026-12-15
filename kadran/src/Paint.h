@@ -15,6 +15,9 @@ constexpr float tau=6.28318530718f;
 constexpr int bandHeight=80;
 static uint16_t pixels[240*bandHeight];
 static int topY;
+// Work space for one step at a time: a face that draws, or the code that sends the picture.
+// Nothing here stays valid after that step. Sharing it leaves more memory for Wi-Fi.
+static union {float f[3110];uint16_t w[240*8];uint8_t b[2*8*240];} scratch;
 inline int lo(int a,int b){return a<b?a:b;}
 inline int hi(int a,int b){return a>b?a:b;}
 inline int clamp(int a,int b,int c){return hi(b,lo(a,c));}

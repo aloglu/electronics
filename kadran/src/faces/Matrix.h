@@ -47,10 +47,10 @@ void drawMatrix(const Moment& t){
 
   for(int r=topY/cellH;r<(topY+bandHeight)/cellH;r++){
     // How much each pixel belongs to a digit, for the new time and the old time
-    static uint8_t cover[2][cellH][240];
+    auto cover=reinterpret_cast<uint8_t(*)[cellH][240]>(scratch.b);
     bool digits=r*cellH+cellH>top && r*cellH<top+codeType.h;
     if(digits){
-      memset(cover,0,sizeof cover);
+      memset(cover,0,2*cellH*240);
       for(int j=0;j<cellH;j++){
         int y=r*cellH+j;
         for(int k=0;k<4;k++)lines[k].row(y-top,[&](int x,int a){if(unsigned(x)<240)cover[k>>1][j][x]=a;});

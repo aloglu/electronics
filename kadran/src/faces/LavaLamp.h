@@ -31,7 +31,7 @@ void drawLavaLamp(const Moment& t){
 
   // How much wax is near each point, on a 4-pixel grid around this band
   constexpr int cols=62,rows=bandHeight/4+3;
-  static float wax[rows][cols];
+  auto wax=reinterpret_cast<float(*)[cols]>(scratch.f);
   int gridY=topY-4;
   float pool[cols],cap[cols],across[7][cols];
   for(int i=0;i<cols;i++){
@@ -60,7 +60,9 @@ void drawLavaLamp(const Moment& t){
 
   // Rows of the wax picture. The edge of the wax needs two rows above and two below,
   // so keep five rows, and two grid rows spread over the full width.
-  static float spread[2][240],field[5][240];
+  auto spread=reinterpret_cast<float(*)[240]>(scratch.f+rows*cols);
+  auto field=spread+2;
+  static_assert(rows*cols+7*240<=sizeof scratch/sizeof(float),"The work space is too small");
   int have[2]={-1,-1};
   auto wide=[&](int j)->const float*{
     float* out=spread[j&1];

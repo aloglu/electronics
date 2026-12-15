@@ -51,7 +51,8 @@ void sendStrip(int y){
     while(end<across && (changed>>end&1))end++;
     int w=(end-i)*tile;
     // Put the rows next to each other, because one long transfer is faster than eight short ones
-    static uint16_t block[240*tile];
+    uint16_t* block=deck::scratch.w;
+    static_assert(sizeof deck::scratch.w==240*tile*2,"One row of tiles must fit");
     for(int j=0;j<tile;j++)memcpy(block+j*w,px+j*240+i*tile,w*2);
     lcd.startWrite();
     lcd.setAddrWindow(i*tile,y,w,tile);
@@ -103,7 +104,8 @@ void loop(){
       if(wasHub!=state.hub){
         if(state.hub)hub.start(clockSync,now);
         else hub.stop(state);
-      }else if(wasOn!=state.wifi && !hub.active){
+      }else if(wasOn!=state.wifi){
+        // With the Hub on, the clock gets the time after the Hub stops
         clockSync.reset(state);
       }
       changedAt=now;redraw=true;
@@ -168,6 +170,15 @@ void loop(){
   static bool noted=false;
   if(noted!=deck::canvas.pingActive(now)){noted=!noted;redraw=true;}
 
+  // SETUP and the Hub screen move only for a short time
+  bool moving=false;
+  if(state.menu()){
+    bool pressing=button.down && !button.held;
+    moving=deck::dial.step(state.row,pressing?now-button.start:0,state.motion,now);
+    if(moving)redraw=true;
+  }else deck::dial.close();
+  if(hub.showInfo && hub.connecting && now-lastFrame>=80)redraw=true;
+
   timeval tv; gettimeofday(&tv,nullptr);
   int64_t look=tv.tv_sec*1000000LL+tv.tv_usec;
   if(look<lastLook)redraw=true;  // the clock was set back
@@ -191,7 +202,7 @@ void loop(){
       }
       if(hub.showInfo){
         deck::topY=band*deck::bandHeight;
-        deck::drawHubScreen(hub.badge,hub.line1,hub.line2,hub.line3);
+        deck::drawHubScreen(hub.view,now);
       }else{
         deck::paintBand(state,t,band,clockSync.status,clockSync.source,hub.statusLabel(),now);
       }
@@ -218,7 +229,7 @@ void loop(){
       wait=deck::lo(wait,int(1000/deck::canvas.clipFps)-int(after-deck::canvas.clipLastMs));
   }
   sampleButton();
-  bool working=redraw || unsaved || pending!=deck::None || !button.idle() || hub.active || clockSync.running;
+  bool working=redraw || moving || unsaved || pending!=deck::None || !button.idle() || hub.active || clockSync.running;
   if(working)delay(2);
   else deck::nap.rest(wait);
 }

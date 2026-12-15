@@ -214,17 +214,4 @@ inline void drawOverlays(uint32_t now) {
   }
 }
 
-inline void drawHubScreen(const char* badge, const char* line1, const char* line2, const char* line3) {
-  box(0, topY, 240, bandHeight, night);
-  ring(120, 120, 112, 0x2186);
-  label(120, 28, "KADRAN HUB", 2, 2, amber);
-  box(74, 54, 92, 18, 0x1A68);
-  label(120, 59, badge, 1, 2, 0xFFFF);
-  if (line1 && line1[0]) label(120, 92, line1, 1, 1, aqua);
-  if (line2 && line2[0]) label(120, 114, line2, 1, 1, 0xFFFF);
-  if (line3 && line3[0]) label(120, 136, line3, 1, 1, green);
-  label(120, 174, "TAP FOR CLOCK", 1, 1, amber);
-  label(120, 190, "HOLD FOR SETUP", 1, 1, dim);
-}
-
 } // namespace deck
