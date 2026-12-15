@@ -1,5 +1,7 @@
 #include "../src/Faces.h"
 #include <initializer_list>
+#include <string>
+#include <utility>
 #include "../src/Clock.h"
 #include <cassert>
 #include <cstdlib>
@@ -24,6 +26,8 @@ int main(){
   assert(!retry.ready(3599999) && retry.ready(3600000));
   retry.after(100,true);
   assert(!retry.ready(21600099) && retry.ready(21600100));
+  retry.after(100,true,true);
+  assert(!retry.ready(86400099) && retry.ready(86400100));
   {
     // Sky: checked against published sunrise tables and known moon dates
     auto at=[](int Y,int M,int D,int h,int m){tm v={};v.tm_year=Y-1900;v.tm_mon=M-1;v.tm_mday=D;v.tm_hour=h;v.tm_min=m;v.tm_isdst=-1;return mktime(&v);};
@@ -58,22 +62,47 @@ int main(){
     Gesture g=b.poll(i<570 || (i>=700 && i<770),i);
     assert(g==(i==800?DoubleTap:None));
   }
-  for(unsigned i=0;i<1900;i++)assert(b.poll(i<1200,0xffffff00U+i)==(i==900?Hold:None));
-  st.handle(DoubleTap,faceCount,false);assert(st.face==faceCount-1);
-  st.handle(Tap,faceCount,false);assert(st.face==0);
-  st.handle(Hold,faceCount,false);st.handle(Hold,faceCount,false);assert(st.twelve);
-  st.handle(Tap,faceCount,false);st.handle(Hold,faceCount,false);assert(!st.motion);
-  st.handle(Tap,faceCount,false);assert(st.row==Rotate);
-  st.handle(Hold,faceCount,false);assert(st.rotation==1);
-  st.handle(Hold,faceCount,false);assert(st.rotation==2);
-  st.handle(Hold,faceCount,false);assert(st.rotation==3);
-  st.handle(Hold,faceCount,false);assert(st.rotation==0);
-  st.handle(Tap,faceCount,false);st.handle(Hold,faceCount,false);assert(!st.wifi);
-  st.handle(Hold,faceCount,true);assert(st.wifi);
-  st.handle(Tap,faceCount,true);assert(st.row==Portal);
-  st.handle(Hold,faceCount,true);assert(st.hub && !st.menu());
-  st.handle(Hold,faceCount,true);st.handle(DoubleTap,faceCount,true);assert(st.row==Exit);
-  st.handle(Hold,faceCount,true);assert(!st.menu());
+  for(unsigned i=0;i<1900;i++)assert(b.poll(i<1200,0xffffff00U+i)==(i==600?Hold:None));
+  // In SETUP. Each pair is the start and the end of one press. The result is "<gesture><time> ".
+  auto play=[](std::initializer_list<std::pair<int,int>> presses,bool again=false){
+    Button q;q.menu=true;q.again=again;
+    std::string out;
+    for(int i=0;i<4000;i++){
+      bool on=false;
+      for(auto& p:presses)on|=i>=p.first && i<p.second;
+      Gesture g=q.poll(on,1000+i);
+      if(g!=None)out+="-TDH"[g]+std::to_string(i)+" ";
+      if(g==DoubleTap)q.menu=false;  // SETUP closes
+    }
+    return out;
+  };
+  assert(play({{100,190}})=="T410 ");
+  assert(play({{100,190},{300,390}})=="D420 ");
+  assert(play({{100,190},{300,390},{500,590}})=="D420 ");       // the third tap does nothing
+  assert(play({{100,190},{300,390},{800,890}})=="D420 T1210 "); // a later tap works again
+  assert(play({{100,190},{500,590}})=="T410 T810 ");
+  assert(play({{100,190},{300,1000}})=="T550 H900 ");
+  assert(play({{100,1600}})=="H700 ");
+  // ROTATE: one turn for each 950 ms, and no tap at the end. A slow release gives only one turn.
+  assert(play({{100,2700}},true)=="H700 H1650 H2600 ");
+  assert(play({{100,1500}},true)=="H700 ");
+  Button slow;slow.menu=slow.again=true;
+  for(unsigned i=0;i<1300;i++){
+    slow.poll(true,5000+i);
+    // The ring stays empty for 600 ms after the turn
+    if(i>=600 && i<1200)assert(slow.pressed(5000+i)>0 && slow.pressed(5000+i)<Button::late);
+  }
+  st.handle(DoubleTap,faceCount);assert(st.face==faceCount-1);
+  st.handle(Tap,faceCount);assert(st.face==0);
+  st.handle(Hold,faceCount);assert(st.row==Portal);
+  st.handle(Tap,faceCount);st.handle(Hold,faceCount);assert(st.row==Saver && !st.motion);
+  st.handle(Tap,faceCount);
+  for(int i=1;i<=4;i++){st.handle(Hold,faceCount);assert(st.row==Rotate && st.rotation==(i&3));}
+  st.handle(Tap,faceCount);st.handle(Hold,faceCount);assert(st.row==Format && st.twelve);
+  st.handle(Tap,faceCount);assert(st.row==Portal);
+  st.handle(Hold,faceCount);assert(st.hub && !st.menu());
+  st.handle(Hold,faceCount);st.handle(Hold,faceCount);assert(!st.hub && st.row==Portal);
+  st.handle(Tap,faceCount);st.handle(DoubleTap,faceCount);assert(!st.menu() && st.face==0);
   // An empty dial label stays empty, so the Hub can remove the text
   tm plain={};plain.tm_mday=1;
   assert(Moment(plain,0,false,true,0,0,"IST","").brand[0]==0);
@@ -109,11 +138,13 @@ int main(){
   assert(sum==378493273u);
   // The knob takes the short way round, then stops
   Dial knobTest;
-  assert(!knobTest.step(5,0,true,1000) && knobTest.pos==5);
-  assert(knobTest.step(0,0,true,1033) && knobTest.pos>5);
+  assert(!knobTest.step(3,0,true,1000) && knobTest.pos==3);
+  assert(knobTest.step(0,0,true,1033) && knobTest.pos>3);
   for(int i=2;i<40;i++)knobTest.step(0,0,true,1000+i*33);
   assert(knobTest.pos==0 && !knobTest.step(0,0,true,3000));
-  assert(!knobTest.step(0,100,true,3033) && !knobTest.step(0,340,true,3050) && knobTest.step(0,900,true,3066) && knobTest.hold==1);
+  // A press makes the knob smaller at once. The ring comes later.
+  assert(knobTest.step(0,40,true,3033) && knobTest.dip && !knobTest.step(0,240,true,3050) && knobTest.hold==0);
+  assert(knobTest.step(0,600,true,3066) && knobTest.hold==1 && knobTest.step(0,0,true,3099) && !knobTest.dip);
   for(int i=0;i<faceCount;i++){
     st.face=i;
     State next;next.restore(st.pack(),faceCount);
@@ -130,7 +161,7 @@ int main(){
     v.tm_hour=21;v.tm_min=48;v.tm_sec=37;
     Moment t(v,360,false,true);
     for(int j=0;j<3;j++){
-      paintBand(st,t,j,"USB","USB TIME");
+      paintBand(st,t,j,"USB TIME");
       fwrite(pixels,sizeof pixels,1,stdout);
     }
   }
@@ -140,7 +171,7 @@ int main(){
     for(int j=0;j<60;j++){
       v.tm_sec=j;v.tm_min=j;v.tm_hour=j%24;
       Moment t(v,j*17%1000,j%2,j%3);
-      for(int k=0;k<3;k++)paintBand(st,t,k,"OFF","USB");
+      for(int k=0;k<3;k++)paintBand(st,t,k,"USB");
     }
   }
   // Each theme and option, with and without a location, through the day.
@@ -156,7 +187,7 @@ int main(){
         sky.update(1797206400+j*14400);
         Moment t(v,j*190,j%2,j%3,look/faces[i].opts,look%faces[i].opts,j%2?"IST":"",j%2?"KADRAN":"");
         for(int again=0;again<2;again++)for(int k=0;k<3;k++){
-          paintBand(st,t,k,"OFF","USB");
+          paintBand(st,t,k,"USB");
           if(!again)memcpy(first+k*240*bandHeight,pixels,sizeof pixels);
           else assert(i==customFaceIndex || !memcmp(first+k*240*bandHeight,pixels,sizeof pixels));
         }
@@ -167,7 +198,7 @@ int main(){
   // The sketch sleeps for next(). A face with its own rest function must not change before that.
   static uint16_t now[240*240];
   auto paint=[&](const Moment& t,uint16_t* out){
-    for(int k=0;k<3;k++){paintBand(st,t,k,"OFF","USB");memcpy(out+k*240*bandHeight,pixels,sizeof pixels);}
+    for(int k=0;k<3;k++){paintBand(st,t,k,"USB");memcpy(out+k*240*bandHeight,pixels,sizeof pixels);}
   };
   for(int i=0;i<faceCount;i++)for(int opt=0;opt<4;opt++)for(int motion=0;motion<2;motion++){
     st.face=i;

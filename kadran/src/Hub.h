@@ -29,7 +29,9 @@ struct Hub {
 
   uint32_t connectStart = 0;
   uint32_t lastActivity = 0;
-  static constexpr uint32_t idleTimeoutMs = 10UL * 60UL * 1000UL; // 10 min battery-friendly timeout
+  // The Hub stops when no phone uses it for this time. SAVER makes it shorter.
+  static uint32_t idleTimeoutMs(const State& st) { return (st.motion ? 10UL : 3UL) * 60000UL; }
+  bool resting = false; // the radio rests between requests
 
   HubView view;
   uint32_t lastCount = 0;
@@ -47,12 +49,6 @@ struct Hub {
   uint8_t patchLowByte = 0;
   bool patchHasLow = false;
   bool patchOk = false;
-
-  const char* statusLabel() const {
-    if (!active) return "OFF";
-    if (connecting) return "WAIT";
-    return "ON";
-  }
 
   static uint16_t* allocPixels(size_t count) {
     size_t bytes = count * sizeof(uint16_t);
@@ -210,7 +206,8 @@ struct Hub {
       connectStart = now;
       WiFi.persistent(false);
       WiFi.mode(WIFI_STA);
-      WiFi.setSleep(false);
+      resting = !boundState->motion;
+      WiFi.setSleep(resting);
       WiFi.setAutoReconnect(true);
       WiFi.begin(sync.net.name, sync.net.key);
       view.mode = HubView::Joining;
@@ -267,6 +264,9 @@ struct Hub {
     j += sync.configured() ? "true" : "false";
     j += ",\"wifiAuto\":";
     j += st.wifi ? "true" : "false";
+    j += ",\"wifiStatus\":\"";
+    j += sync.status;
+    j += '"';
     j += ",\"hubMode\":\"";
     j += isAP ? "AP" : "LAN";
     j += "\",\"ip\":\"";
@@ -399,6 +399,15 @@ struct Hub {
         st.motion = server.arg("motion") == "1" || server.arg("motion") == "true";
         dirty = true;
       }
+      if (server.hasArg("wifi") && sync.configured()) {
+        // The clock gets the time after the Hub stops
+        bool on = server.arg("wifi") == "1" || server.arg("wifi") == "true";
+        if (on != st.wifi) {
+          st.wifi = on;
+          sync.reset(st);
+          dirty = true;
+        }
+      }
       if (server.hasArg("rotation")) {
         int r = server.arg("rotation").toInt();
         if (r >= 0 && r <= 3) {
@@ -516,6 +525,7 @@ struct Hub {
           if (sync.store.putBytes("net", &next, sizeof next) == sizeof next) {
             sync.net = next;
             st.wifi = true;
+            sync.reset(st);
             sync.save(st);
           }
         }
@@ -524,6 +534,7 @@ struct Hub {
         st.wifi = false;
         if (sync.store.isKey("net")) sync.store.remove("net");
         sync.net = Network{};
+        sync.reset(st);
         sync.save(st);
       }
       if (server.hasArg("sleep") && server.arg("sleep") == "1") {
@@ -824,6 +835,11 @@ struct Hub {
       }
       return;
     }
+    // With SAVER on, the radio rests between requests. Its own network cannot do that.
+    if (!isAP && resting == st.motion) {
+      resting = !st.motion;
+      WiFi.setSleep(resting);
+    }
     if (isAP) {
       dns.processNextRequest();
       // Show the next code when a phone joins
@@ -834,7 +850,7 @@ struct Hub {
       }
     }
     if (serverStarted) server.handleClient();
-    if (active && int32_t(millis() - lastActivity) >= int32_t(idleTimeoutMs)) {
+    if (active && int32_t(millis() - lastActivity) >= int32_t(idleTimeoutMs(st))) {
       stop(st);
     }
   }

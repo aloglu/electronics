@@ -94,7 +94,7 @@ def main():
         print('Local time set.')
         if network:
             send(fd,network)
-            print('Wi-Fi setup saved. Check SETUP for OK or RETRY.')
+            print('Wi-Fi setup saved. CLOCK in SETUP shows NETWORK TIME when it works.')
     finally:
         if 'attrs' in locals():
             termios.tcsetattr(fd,termios.TCSANOW,attrs)

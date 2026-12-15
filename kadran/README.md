@@ -78,14 +78,37 @@ Set the time again or wait for Wi-Fi to set it.
 ## Use the button
 
 - Tap once to go forward. Tap twice quickly to go back.
-- Hold for one second to open SETUP. Release the button.
+- Hold until SETUP opens. This takes less than a second.
+
+In SETUP:
+
 - Tap to move the knob. Hold to change the setting. A ring shows how long to hold.
-- Hold on EXIT to return to the clock. Wait at least two seconds before you unplug it.
-  The clock saves the face and settings during this time.
+- Tap twice quickly to return to the clock. SETUP also closes by itself after 20 seconds.
+- Wait at least two seconds before you unplug the clock. It saves your changes during this time.
+
+SETUP has four items. The Hub has these settings too, and all the others.
+
+- **HUB** starts or stops the phone web app.
+- **SAVER** makes the battery last longer. See the next section.
+- **ROTATE** turns the picture. Keep holding to turn it again and again.
+- **CLOCK** changes between 12 and 24 hours. The small line shows where the time came from.
+
+## Save the battery
+
+With SAVER on:
+
+- Faces do not move. They change only when the time changes, so the board sleeps more.
+- The Hub stops after 3 minutes with no use, not 10.
+- On your home network, the radio rests between requests. The Hub can be a little slower.
+- The clock gets the time over Wi-Fi once a day, not every six hours.
+
+SAVER does not turn the screen off. The light of the screen stays on all the time.
 
 ## Phone Hub & Touch Canvas
 
-Hold on **HUB** inside **SETUP** to start the phone web app. The radio stays off during normal use and sleeps automatically after 10 minutes of inactivity to save battery.
+Hold on **HUB** inside **SETUP** to start the phone web app. The radio stays off during normal use. The Hub stops after 10 minutes with no use, or 3 minutes with SAVER on.
+
+Tap to see the clock while the Hub runs. A small amber light at the bottom, or an amber AM or PM, shows that the Hub is on. To stop the Hub, hold to open SETUP, release, then hold again on **HUB**.
 
 - **At home:** If Wi-Fi is configured, kadran joins your network. Scan the code on the screen with your phone, or open `http://kadran.local`. The screen also shows the IP address. Your phone must be on the same network.
 - **Portable / away from home:** If no Wi-Fi is saved or reachable after 7 seconds, kadran opens a direct `KADRAN-HUB` hotspot with no password. Scan the first code to join it. The screen then shows a second code that opens the Hub (`http://192.168.4.1`).
@@ -121,14 +144,15 @@ Run `python3 sync.py --wifi` in a private terminal. Enter your 2.4 GHz network n
 and password when the tool asks. The board saves the password without encryption.
 Use a board you control. Keep the password out of the source files.
 
-Open SETUP and go to WI-FI. The small line shows what Wi-Fi does:
+You can also save the network on the Hub Desk page.
 
-- CONNECTING: the clock is trying to get the time from pool.ntp.org.
-- TIME IS SET: it succeeded. It checks again after six hours.
-- NOT FOUND: it did not get the time. It tries again after 5 minutes, then waits longer each time, up to one hour. The radio switches off between attempts.
-- AFTER THE HUB: the clock gets the time when the Hub stops.
+The clock gets the time from pool.ntp.org, then turns the radio off. It checks again after six hours,
+or after a day with SAVER on. If it cannot get the time, it tries again after 5 minutes,
+then waits longer each time, up to one hour. It does not check while the Hub runs.
+Open SETUP and go to CLOCK. The small line shows NETWORK TIME after a successful check.
 
-Turn Wi-Fi off in SETUP to keep the details for later.
+**TIME SYNC** on the Hub Desk page turns this off and keeps the details for later.
+It also shows if the last check worked.
 Run `python3 sync.py --forget` to remove them from the settings.
 This does not securely erase the board's memory.
 

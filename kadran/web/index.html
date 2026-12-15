@@ -258,6 +258,7 @@ input,textarea{
   padding:7px 4px;cursor:pointer;text-transform:uppercase;
 }
 .seg button:last-child{border-right:none;}
+.seg button:disabled{opacity:.4;}
 .seg button.active{background:var(--ink);color:var(--paper);}
 
 /* Faces grid */
@@ -537,12 +538,12 @@ body.modal-open{overflow:hidden;}
       </div>
       <div class="switch-row">
         <div>
-          <div class="switch-label">ANIMATION / MOTION</div>
-          <div class="switch-sub">Turn off to save battery</div>
+          <div class="switch-label">SAVER</div>
+          <div class="switch-sub">Longer battery: no animation, and the Hub stops after 3 quiet minutes, not 10</div>
         </div>
         <div class="seg" style="width:116px;">
-          <button id="motOn" class="active" onclick="postState({motion:1})">ON</button>
-          <button id="motOff" onclick="postState({motion:0})">OFF</button>
+          <button id="saverOff" class="active" onclick="postState({motion:1})">OFF</button>
+          <button id="saverOn" onclick="postState({motion:0})">ON</button>
         </div>
       </div>
       <div class="switch-row">
@@ -555,6 +556,16 @@ body.modal-open{overflow:hidden;}
           <button onclick="postState({rotation:1})">90°</button>
           <button onclick="postState({rotation:2})">180°</button>
           <button onclick="postState({rotation:3})">270°</button>
+        </div>
+      </div>
+      <div class="switch-row">
+        <div>
+          <div class="switch-label">TIME SYNC</div>
+          <div class="switch-sub" id="syncSub">Gets the time over your Wi-Fi</div>
+        </div>
+        <div class="seg" style="width:116px;">
+          <button id="syncOff" class="active" onclick="postState({wifi:0})">OFF</button>
+          <button id="syncOn" onclick="postState({wifi:1})">ON</button>
         </div>
       </div>
       <div style="margin-top:12px;">
@@ -848,7 +859,7 @@ let demoMode=false;
 let state={
   face:0,customFace:11,bootFace:-1,
   faces:['TERMINAL','FLIP CLOCK','RADAR','METRO','ORBITAL','RAIN','SWISS RAIL','WORD CLOCK','LAVA LAMP','MATRIX','ARCADE','CUSTOM','DAY ARC','NIXIE','CONSTELLATION','VESSEL','SEISMOGRAPH','TIME CIRCUITS'],
-  twelve:false,motion:true,rotation:0,overlay:1,wifiConfigured:false,hubMode:'DEMO',ip:'LOCAL',source:'PHONE TIME',
+  twelve:false,motion:true,rotation:0,overlay:1,wifiConfigured:false,wifiAuto:false,wifiStatus:'USB',hubMode:'DEMO',ip:'LOCAL',source:'PHONE TIME',
   timerActive:false,timerRemainingMs:0,timerTotalMs:0,
   faceTheme:new Array(18).fill(0),faceOpt:new Array(18).fill(0),hiddenMask:0,metroCode:'IST',dialText:'KADRAN',hasBrandSprite:false,
   ...CIRCUIT_FILM
@@ -1540,8 +1551,9 @@ function renderState(){
   // Desk settings
   document.getElementById('fmt24').classList.toggle('active',!state.twelve);
   document.getElementById('fmt12').classList.toggle('active',state.twelve);
-  document.getElementById('motOn').classList.toggle('active',state.motion);
-  document.getElementById('motOff').classList.toggle('active',!state.motion);
+  document.getElementById('saverOff').classList.toggle('active',state.motion);
+  document.getElementById('saverOn').classList.toggle('active',!state.motion);
+  renderTimeSync();
   document.querySelectorAll('#rotSeg button').forEach((b,i)=>b.classList.toggle('active',(state.rotation||0)===i));
   document.getElementById('timeSource').textContent=state.source||'WATCH';
   renderSky();
@@ -1812,6 +1824,9 @@ async function postState(params){
     if('face' in params)state.face=+params.face;
     if('twelve' in params)state.twelve=!!+params.twelve;
     if('motion' in params)state.motion=!!+params.motion;
+    if('wifi' in params && state.wifiConfigured){state.wifiAuto=!!+params.wifi;state.wifiStatus=state.wifiAuto?'WAIT':'OFF';}
+    if('ssid' in params){state.wifiConfigured=state.wifiAuto=true;state.wifiStatus='WAIT';}
+    if('forget' in params){state.wifiConfigured=state.wifiAuto=false;state.wifiStatus='USB';}
     if('rotation' in params)state.rotation=(+params.rotation)&3;
     if('overlay' in params)state.overlay=+params.overlay;
     if('bootFace' in params)state.bootFace=+params.bootFace;
@@ -1927,6 +1942,20 @@ async function startTimer(sec){
     const res=await fetch('/api/timer',{method:'POST',body:new URLSearchParams({sec})});
     if(res.ok){state=await res.json();renderState();toast(sec?'TIMER STARTED':'TIMER STOPPED');}
   }catch(_){toast('TIMER FAILED');}
+}
+
+function renderTimeSync(){
+  const on=document.getElementById('syncOn'),off=document.getElementById('syncOff');
+  on.classList.toggle('active',!!state.wifiAuto);
+  off.classList.toggle('active',!state.wifiAuto);
+  on.disabled=off.disabled=!state.wifiConfigured;
+  const often=state.motion?'every 6 hours':'once a day';
+  document.getElementById('syncSub').textContent=
+    !state.wifiConfigured?'Save your Wi-Fi below first':
+    !state.wifiAuto?'Off. Your Wi-Fi details stay saved':
+    state.wifiStatus==='OK'?'Working. Checks '+often:
+    state.wifiStatus==='RETRY'?'Last check failed. Tries again after the Hub stops':
+    'Gets the time after the Hub stops';
 }
 
 async function saveWifi(){

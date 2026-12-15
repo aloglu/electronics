@@ -100,21 +100,19 @@ inline void arc(float r0,float r1,float from,float to,int color){
 }
 
 // 13 x 13 pictures. The left pixel is the high bit.
-const uint16_t menuIcons[Rows][13]={
-  {0x01F0,0x060C,0x0842,0x0842,0x1041,0x1041,0x1079,0x1001,0x1001,0x0802,0x0802,0x060C,0x01F0},
-  {0x0000,0x003C,0x007E,0x0EFF,0x00FF,0x1CFF,0x00FF,0x0EFF,0x007E,0x003C,0x0000,0x0000,0x0000},
-  {0x01F2,0x060E,0x080E,0x081E,0x1000,0x1000,0x1001,0x0001,0x0001,0x0F02,0x0E02,0x0E0C,0x09F0},
-  {0x0000,0x03F8,0x0C06,0x1001,0x03F8,0x0404,0x0000,0x00E0,0x0110,0x0000,0x00E0,0x00E0,0x00E0},
+constexpr int waves=Rows;  // the Wi-Fi picture is not an item
+const uint16_t menuIcons[Rows+1][13]={
   {0x07FC,0x0404,0x0404,0x0554,0x04A4,0x0554,0x04A4,0x0554,0x0404,0x0404,0x07FC,0x07BC,0x07FC},
-  {0x000E,0x020A,0x0602,0x0E02,0x1FFE,0x1FFE,0x0E02,0x0602,0x020A,0x000E,0x0000,0x0000,0x0000}};
+  {0x0000,0x0000,0x1FFC,0x1004,0x16C7,0x16C1,0x16C1,0x16C7,0x1004,0x1FFC,0x0000,0x0000,0x0000},
+  {0x01F2,0x060E,0x080E,0x081E,0x1000,0x1000,0x1001,0x0001,0x0001,0x0F02,0x0E02,0x0E0C,0x09F0},
+  {0x01F0,0x060C,0x0842,0x0842,0x1041,0x1041,0x1079,0x1001,0x1001,0x0802,0x0802,0x060C,0x01F0},
+  {0x0000,0x03F8,0x0C06,0x1001,0x03F8,0x0404,0x0000,0x00E0,0x0110,0x0000,0x00E0,0x00E0,0x00E0}};
 // (cx,cy) is the middle of the part that you can see. Empty rows and columns do not count.
 inline void menuIcon(int which,float cx,float cy,int s,int color){
   int all=0,top=12,bottom=0,left=0,right=12;
   for(int j=0;j<13;j++)if(menuIcons[which][j]){all|=menuIcons[which][j];top=lo(top,j);bottom=j;}
   while(!(all>>(12-left)&1))left++;
   while(!(all>>(12-right)&1))right--;
-  // The ball is heavier than the lines behind it, so it must sit more to the left
-  if(which==Motion)left+=2;
   int x=int(roundf(cx+0.5f-(left+right+1)*s/2.f)),y=int(roundf(cy+0.5f-(top+bottom+1)*s/2.f));
   for(int j=0;j<13;j++)for(int i=0;i<13;i++)if(menuIcons[which][j]>>(12-i)&1)box(x+i*s,y+j*s,s,s,color);
 }
@@ -122,9 +120,9 @@ inline void menuIcon(int which,float cx,float cy,int s,int color){
 // The moving parts of SETUP: where the knob points, and how far a hold is
 struct Dial {
   float pos=0,hold=0;
-  bool open=false;
+  bool open=false,dip=false;  // dip: the knob is smaller during a press, so a tap shows at once
   uint32_t last=0;
-  void close(){open=false;hold=0;}
+  void close(){open=dip=false;hold=0;}
   // held is the time of the press so far in ms, or 0. Returns true while something moves.
   bool step(int row,uint32_t held,bool motion,uint32_t now){
     uint32_t passed=open?now-last:0;
@@ -132,19 +130,19 @@ struct Dial {
     float way=row-pos;
     way-=Rows*roundf(way/Rows);
     if(!open || !motion || fabsf(way)<0.01f)pos=row;
-    else pos+=way*(1-expf(-float(passed)/90));
+    else pos+=way*(1-expf(-float(passed)/46));
     bool moving=open && pos!=float(row);
     open=true;
-    // The ring starts late, because a tap or a double tap must not show it
-    constexpr int late=350,full=900;  // Button reports a hold after 900 ms
     float before=hold;
-    hold=held<late?0:fminf(1,(held-late)/float(full-late));
-    return moving || hold!=before;
+    bool was=dip;
+    dip=held>0;
+    hold=held<Button::late?0:fminf(1,(held-Button::late)/float(Button::full-Button::late));
+    return moving || hold!=before || dip!=was;
   }
 };
 inline Dial dial;
 
-inline void settings(const State& st,const char* status,const char* source,const char* hubStatus="OFF"){
+inline void settings(const State& st,const char* source){
   using namespace knob;
   if(!dial.open)dial.pos=st.row;
   box(0,topY,240,bandHeight,rim);
@@ -161,7 +159,7 @@ inline void settings(const State& st,const char* status,const char* source,const
     if(hypotf(x-kx,y-ky)<1){kx=x;ky=y;}
     spots[k]={x,y,near};
   }
-  seg(kx,ky,kx,ky,19,on);
+  seg(kx,ky,kx,ky,dial.dip?17:19,on);
   for(int k=0;k<Rows;k++)menuIcon(k,spots[k].x,spots[k].y,2,spots[k].near?bg:icon);
   arc(76,78,0,tau,rail);
   if(dial.hold>0)arc(74,78,0,dial.hold*tau,on);
@@ -170,22 +168,27 @@ inline void settings(const State& st,const char* status,const char* source,const
     float dx=x-119.5f,dy=y-119.5f,u=dx*px+dy*py;
     if(u>=68 && u<=76 && fabsf(dy*px-dx*py)<=77-u)dot(x,y,on);
   }
-  static const char* const names[Rows]={"CLOCK","MOTION","ROTATE","WI-FI","HUB","EXIT"};
   static const char* const turns[4]={"0\xF8","90\xF8","180\xF8","270\xF8"};
-  // status is USB without a saved network, or else OFF, WAIT, OK or RETRY
-  bool unset=!strcmp(status,"USB"),online=!unset && strcmp(status,"OFF"),hubOn=strcmp(hubStatus,"OFF");
-  const char* values[Rows]={st.twelve?"12 H":"24 H",st.motion?"ON":"OFF",turns[st.rotation&3],online?"ON":"OFF",hubStatus,"BACK"};
-  const char* value=values[st.row];
-  bool lit=strcmp(value,"OFF");
-  int scale=strlen(value)>5?3:4;
-  label(120,82,names[st.row],2,2,soft);
-  label(120,scale==4?108:112,value,scale,1,lit?pale:soft);
-  // Wi-Fi needs a name and a password first, and they come over USB
-  label(120,151,st.row==Exit?"HOLD TO LEAVE":st.row==Radio && unset?"SET UP BY USB":"HOLD TO CHANGE",1,0,on);
-  // Where the time came from, or what Wi-Fi does now
-  const char* note=st.row==Format?source:st.row!=Radio || unset?"":!online?"NO TIME SYNC":
-                   !strcmp(status,"OK")?"TIME IS SET":!strcmp(status,"RETRY")?"NOT FOUND":hubOn?"AFTER THE HUB":"CONNECTING";
-  label(120,166,note,1,0,soft);
+  // For each item: its name, its value, what a hold does, and a small note
+  const char* const text[Rows][4]={
+    {"HUB",st.hub?"ON":"OFF",st.hub?"HOLD TO STOP":"HOLD TO START","2 TAPS TO LEAVE"},
+    {"SAVER",st.motion?"OFF":"ON",st.motion?"HOLD TO TURN ON":"HOLD TO TURN OFF",st.motion?"LONGER BATTERY":"SAVING BATTERY"},
+    {"ROTATE",turns[st.rotation&3],"HOLD TO TURN","KEEP HOLDING"},
+    {"CLOCK",st.twelve?"12 H":"24 H",st.twelve?"HOLD FOR 24 H":"HOLD FOR 12 H",source}};
+  const char* const* now=text[st.row];
+  label(120,82,now[0],2,2,soft);
+  label(120,108,now[1],4,1,strcmp(now[1],"OFF")?pale:soft);
+  label(120,145,now[2],1,0,on);
+  label(120,158,now[3],1,0,soft);
+}
+
+// A small light at the bottom of a face while the Hub runs, because its radio uses the battery
+constexpr int lampX=110,lampY=216,lampSize=20;
+inline void drawHubLamp(){
+  if(topY+bandHeight<=lampY)return;
+  seg(119.5f,225.5f,119.5f,225.5f,9,knob::bg);
+  seg(119.5f,225.5f,119.5f,225.5f,6,knob::on);
+  seg(119.5f,225.5f,119.5f,225.5f,2,knob::bg);
 }
 
 struct HubView {
@@ -204,7 +207,7 @@ inline void drawHubScreen(const HubView& v,uint32_t now){
       arc(113,116,from,fminf(tau,from+0.7f),on);
       if(from+0.7f>tau)arc(113,116,0,from+0.7f-tau,on);
     }
-    menuIcon(Radio,119.5f,78,5,now%700<480?on:soft);
+    menuIcon(waves,119.5f,78,5,now%700<480?on:soft);
     label(120,128,"JOINING",3,1,pale);
     if(strlen(v.name)<=15)label(120,162,v.name,2,1,soft);
     else label(120,164,v.name,1,0,soft);

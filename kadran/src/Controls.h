@@ -3,33 +3,60 @@
 namespace deck {
 enum Gesture {None, Tap, DoubleTap, Hold};
 struct Button {
+  // A hold counts after full ms. Its ring starts after late ms, because a tap must not show it.
+  static constexpr uint32_t full=600,late=250;
+  // After a change in a long press, nothing happens for this time plus late, so there is time to let go
+  static constexpr uint32_t rest=350;
   bool raw=false, down=false, held=false, waiting=false;
+  // The sketch sets these two before each poll
+  bool menu=false;    // in SETUP, wait less for a second tap
+  bool again=false;   // a long press gives one hold after another
+  bool closing=false; // a double tap has just closed SETUP
+  bool used=false;    // this press gave a hold, so its release is not a tap
+  uint32_t changed=0, start=0, released=0, closed=0;
   bool idle()const{return !raw && !down && !waiting;}
-  uint32_t changed=0, start=0, released=0;
+  // Time of the press so far, or 0 if it has no more to do
+  uint32_t pressed(uint32_t now)const{return !down || held?0:int32_t(now-start)>0?now-start:1;}
   Gesture poll(bool sample,uint32_t now){
+    const uint32_t gap=menu?220:320;
     if(sample!=raw){raw=sample;changed=now;}
     // Count the second press from its first edge, before debounce.
-    if(waiting && !down && now-released>=320 && (!raw || changed-released>=320)){
+    if(waiting && !down && now-released>=gap && (!raw || changed-released>=gap)){
       waiting=false;return Tap;
     }
     if(raw!=down && now-changed>=30){
       down=raw;
-      if(down){start=changed;held=false;}
-      else if(!held){
-        if(waiting){waiting=false;return DoubleTap;}
+      if(down){
+        start=changed;used=false;
+        // Right after a double tap closes SETUP, one more tap must not change the face
+        held=closing && start-closed<300;closing=false;
+      }else if(!held && !used){
+        if(waiting){
+          waiting=false;
+          if(menu){closing=true;closed=changed;}
+          return DoubleTap;
+        }
         released=changed;waiting=true;
       }
     }
-    if(down && raw && !held && now-start>=900){
-      held=true;waiting=false;return Hold;
+    if(down && raw && !held){
+      // In SETUP, a tap and then a hold are two steps: move, then change
+      if(menu && waiting && int32_t(now-start)>=int32_t(late)){waiting=false;return Tap;}
+      if(int32_t(now-start)>=int32_t(full)){
+        waiting=false;used=true;
+        if(again)start=now+rest;else held=true;
+        return Hold;
+      }
     }
     return None;
   }
 };
-enum Row {Format, Motion, Rotate, Radio, Portal, Exit, Rows};
+// The items of SETUP. Other options are in the Hub on the phone.
+enum Row {Portal, Saver, Rotate, Format, Rows};
 struct State {
   static constexpr int maxFaces=24;
   int face=0;
+  // SAVER is on when motion is false. The name stays for the saved settings and the Hub.
   bool twelve=false,motion=true,wifi=false,hub=false;
   uint8_t rotation=0; // 0=0°, 1=90°, 2=180°, 3=270°
   int8_t bootFace=-1; // -1 = last used, 0..count-1 = fixed boot face
@@ -52,19 +79,17 @@ struct State {
       if(!isHidden(face))return;
     }
   }
-  void handle(Gesture g,int count,bool configured){
+  void handle(Gesture g,int count){
     if(g==None)return;
-    if(g!=Hold){
-      int d=g==Tap?1:-1;
-      if(menu())row=(row+Rows+d)%Rows;
-      else stepFace(d,count);
-    }else if(!menu())row=Format;
+    if(!menu()){
+      if(g==Hold)row=Portal;
+      else stepFace(g==Tap?1:-1,count);
+    }else if(g==Tap)row=(row+1)%Rows;
+    else if(g==DoubleTap)row=-1;
+    else if(row==Portal){hub=!hub;if(hub)row=-1;}
     else if(row==Format)twelve=!twelve;
-    else if(row==Motion)motion=!motion;
-    else if(row==Rotate)rotation=(rotation+1)&3;
-    else if(row==Radio){if(configured)wifi=!wifi;}
-    else if(row==Portal){hub=!hub;row=-1;}
-    else row=-1;
+    else if(row==Saver)motion=!motion;
+    else rotation=(rotation+1)&3;
   }
 };
 }

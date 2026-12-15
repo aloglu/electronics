@@ -95,7 +95,7 @@ struct Sync {
       anchor=next;checked=esp_timer_get_time();
     }
     if(done || missing || now-began>=25000){
-      stop();schedule.after(now,done);
+      stop();schedule.after(now,done,!st.motion);
       status=done?"OK":"RETRY";
       if(done)source="NETWORK TIME";
     }

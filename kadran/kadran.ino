@@ -21,6 +21,8 @@ bool redraw=true;
 deck::Gesture pending=deck::None;
 
 void sampleButton(){
+  button.menu=state.menu();
+  button.again=state.row==deck::Rotate;
   deck::Gesture event=button.poll(digitalRead(D4)==LOW,millis());
   if(event!=deck::None)pending=event;
 }
@@ -95,18 +97,14 @@ void loop(){
       redraw=true;
     }else if(hub.showInfo){
       hub.showInfo=false;
-      if(g==deck::Hold){state.row=deck::Format;changedAt=now;}
+      if(g==deck::Hold){state.row=deck::Portal;changedAt=now;}
       redraw=true;
     }else{
-      bool wasOn=state.wifi;
       bool wasHub=state.hub;
-      state.handle(g,deck::faceCount,clockSync.configured());
+      state.handle(g,deck::faceCount);
       if(wasHub!=state.hub){
         if(state.hub)hub.start(clockSync,now);
         else hub.stop(state);
-      }else if(wasOn!=state.wifi){
-        // With the Hub on, the clock gets the time after the Hub stops
-        clockSync.reset(state);
       }
       changedAt=now;redraw=true;
     }
@@ -140,15 +138,17 @@ void loop(){
   }
 
   if(!hub.active){
-    const char* oldStatus=clockSync.status;
+    const char* oldSource=clockSync.source;
     clockSync.poll(state,now);
-    if(state.menu() && oldStatus!=clockSync.status)redraw=true;
+    if(state.menu() && oldSource!=clockSync.source)redraw=true;
   }
 
+  // A drawing on the Hub light needs a full picture, or the light goes away
+  bool lamp=state.hub && hub.patchX<deck::lampX+deck::lampSize && hub.patchX+hub.patchW>deck::lampX && hub.patchY+hub.patchH>deck::lampY;
   // Fast path: live touch-drawing patch push without redrawing the whole screen
   if(hub.patchPending && !redraw && !state.menu() && !hub.showInfo &&
      state.face==deck::customFaceIndex && deck::canvas.frame &&
-     deck::canvas.overlay==0 && !deck::canvas.timerActive && !deck::canvas.pingActive(now)){
+     deck::canvas.overlay==0 && !deck::canvas.timerActive && !deck::canvas.pingActive(now) && !lamp){
     uint16_t px=hub.patchX, py=hub.patchY, pw=hub.patchW, ph=hub.patchH;
     hub.patchPending=false;
     sendAll=true;  // the checksums do not know about this drawing
@@ -173,8 +173,7 @@ void loop(){
   // SETUP and the Hub screen move only for a short time
   bool moving=false;
   if(state.menu()){
-    bool pressing=button.down && !button.held;
-    moving=deck::dial.step(state.row,pressing?now-button.start:0,state.motion,now);
+    moving=deck::dial.step(state.row,button.pressed(now),state.motion,now);
     if(moving)redraw=true;
   }else deck::dial.close();
   if(hub.showInfo && hub.connecting && now-lastFrame>=80)redraw=true;
@@ -204,7 +203,7 @@ void loop(){
         deck::topY=band*deck::bandHeight;
         deck::drawHubScreen(hub.view,now);
       }else{
-        deck::paintBand(state,t,band,clockSync.status,clockSync.source,hub.statusLabel(),now);
+        deck::paintBand(state,t,band,clockSync.source,now);
       }
       for(int y=0;y<deck::bandHeight;y+=tile){
         sendStrip(deck::topY+y);

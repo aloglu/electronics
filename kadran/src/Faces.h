@@ -84,16 +84,16 @@ constexpr int faceCount=sizeof faces/sizeof faces[0];
 // Saved settings use these positions. Add new faces at the end, and leave CUSTOM here.
 constexpr int customFaceIndex=11;
 static_assert(faceCount<=State::maxFaces,"Too many faces for State");
-void paintBand(const State& st,const Moment& t,int band,const char* status,const char* source,const char* hubStatus="OFF",uint32_t nowMs=0){
+void paintBand(const State& st,const Moment& t,int band,const char* source,uint32_t nowMs=0){
   topY=band*bandHeight;
   const Face& face=faces[st.face];
-  if(st.menu()){settings(st,status,source,hubStatus);return;}
+  if(st.menu()){settings(st,source);return;}
   box(0,topY,240,bandHeight,face.background);
   face.draw(t);
   drawOverlays(nowMs);
   if(t.twelve && band==2 && face.corner){
     box(109,225,22,10,0x0000);
-    label(120,226,t.period,1,1,0xffff);
-  }
+    label(120,226,t.period,1,1,st.hub?knob::on:0xffff);  // amber instead of the Hub light
+  }else if(st.hub)drawHubLamp();
 }
 }
