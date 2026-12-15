@@ -50,9 +50,12 @@ void sendStrip(int y){
     int end=i;
     while(end<across && (changed>>end&1))end++;
     int w=(end-i)*tile;
+    // Put the rows next to each other, because one long transfer is faster than eight short ones
+    static uint16_t block[240*tile];
+    for(int j=0;j<tile;j++)memcpy(block+j*w,px+j*240+i*tile,w*2);
     lcd.startWrite();
     lcd.setAddrWindow(i*tile,y,w,tile);
-    for(int j=0;j<tile;j++)lcd.writePixels(const_cast<uint16_t*>(px)+j*240+i*tile,w);
+    lcd.writePixels(block,w*tile);
     lcd.endWrite();
     i=end;
   }

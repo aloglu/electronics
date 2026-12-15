@@ -18,16 +18,19 @@ inline void onDial(float turn,float r,float& x,float& y){
 // One train car on a circle of radius R. paint(x, y, edge, along, across) runs for each pixel near it.
 // edge is below 0 inside the car.
 template<class F> void arcCar(float R,float turn,float len,float r,F paint){
-  float cx,cy,a=turn*tau,b=len+r+3;
+  float cx,cy,b=len+r+3,c=cosf(turn*tau),s0=sinf(turn*tau);
+  float in=(R-r-3)*(R-r-3),out=(R+r+3)*(R+r+3);
   onDial(turn,R,cx,cy);
   for(int y=hi(topY,int(floorf(cy-b)));y<=lo(topY+bandHeight-1,int(cy+b));y++)
     for(int x=int(floorf(cx-b));x<=int(cx+b);x++){
-      float dx=x-119.5f,dy=y-119.5f,d=sqrtf(dx*dx+dy*dy)-R;
-      if(fabsf(d)>r+3)continue;
-      float turned=atan2f(dx,-dy)-a;
-      turned-=tau*roundf(turned/tau);
-      float s=turned*R,ex=fmaxf(fabsf(s)-len+2,0),ey=fmaxf(fabsf(d)-r+2,0);
-      if(ex<6)paint(x,y,sqrtf(ex*ex+ey*ey)-2,s,d);
+      float dx=x-119.5f,dy=y-119.5f,d2=dx*dx+dy*dy;
+      if(d2<in || d2>out)continue;
+      // The car covers a small angle, so a short series gives the arc length
+      float away=root(d2),d=d2*away-R,u=(dx*c+dy*s0)*away,u2=u*u;
+      float s=u*(1+u2*(1/6.f+u2*0.075f))*R,ex=fabsf(s)-len+2,ey=fabsf(d)-r+2;
+      if(ex>=6)continue;
+      float edge=ex<=0?(ey<=0?0:ey):ey<=0?ex:sqrtf(ex*ex+ey*ey);
+      paint(x,y,edge-2,s,d);
     }
 }
 
@@ -56,15 +59,17 @@ void drawMetro(const Moment& t){
   float headX=sinf(part*tau),headY=-cosf(part*tau);
   for(int y=topY;y<topY+bandHeight;y++){
     const uint8_t* run=metroRuns+metroRows[y];
+    uint16_t* line=pixels+(y-topY)*240;
+    float dy=y-119.5f;
     for(int x=0;x<240;run+=2){
       int kind=run[1]>>4,cover=(run[1]&15)*17,end=x+run[0];
       if(kind==MapRing){
         int ahead=mix(p.bg,p.pale,cover),behind=mix(p.bg,p.ring,cover);
         for(;x<end;x++){
-          float dx=x-119.5f,dy=y-119.5f;
+          float dx=x-119.5f;
           bool passed=headX*dy-headY*dx<=0;
           passed=part<0.5f?dx>=0 && passed:dx>=0 || passed;
-          dot(x,y,passed?behind:ahead);
+          line[x]=passed?behind:ahead;
         }
       }else{
         box(x,y,run[0],1,mix(p.bg,layer[kind],cover));
@@ -168,7 +173,12 @@ void drawMetro(const Moment& t){
   auto plate=[&](float px,float py,float pw,float ph,float r,int top,int low,int split){
     for(int y=hi(topY,int(py));y<lo(topY+bandHeight,int(py+ph));y++){
       float ey=fmaxf(0,fmaxf(py+r-y-0.5f,y+0.5f-(py+ph-r)));
+      // Only the corners need smooth edges
+      int side=ey>0?int(r)+1:0;
+      box(int(px)+side,y,int(px+pw)-int(px)-2*side,1,y>=split?low:top);
+      if(!side)continue;
       for(int x=int(px);x<int(px+pw);x++){
+        if(x==int(px)+side)x=int(px+pw)-side;
         float ex=fmaxf(0,fmaxf(px+r-x-0.5f,x+0.5f-(px+pw-r)));
         tint(x,y,y>=split?low:top,ex>0 && ey>0?int((r+0.5f-sqrtf(ex*ex+ey*ey))*255):255);
       }

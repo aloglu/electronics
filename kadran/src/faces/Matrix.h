@@ -30,12 +30,20 @@ void drawMatrix(const Moment& t){
 
   constexpr int top=74,cellW=6,cellH=8;
   // Without motion the code moves one step each minute
-  int64_t now=t.motion?t.dayMs():(t.hour*60+t.minute)*1000;
+  unsigned now=t.motion?t.dayMs():(t.hour*60+t.minute)*1000;
   float since=t.motion?t.seconds():99;
   char date[14],hour[3]={t.hm[0],t.hm[1],0},hourOld[3]={t.previous[0],t.previous[1],0};
   t.dateLine(date);
   const Line lines[4]={{codeType,hour,65,0,46},{codeType,t.hm+3,175,0,46},
                        {codeType,hourOld,65,0,46},{codeType,t.previous+3,175,0,46}};
+
+  // How each column falls
+  struct Fall{int head,len;float hit;bool on;} falls[40];
+  for(int c=0;c<40;c++){
+    int speed=5+noise(c+17)%9,len=12+noise(c+53)%14,loop=26+len+noise(c+7)%8;
+    // Opt 0 = dense, Opt 1 = sparse
+    falls[c]={int((now*speed/1000+noise(c+91)%997)%loop),len,0.15f+noise(c*7+3)%80/100.f,!(t.opt&1) || (noise(c+400)&1)};
+  }
 
   for(int r=topY/cellH;r<(topY+bandHeight)/cellH;r++){
     // How much each pixel belongs to a digit, for the new time and the old time
@@ -60,24 +68,29 @@ void drawMatrix(const Moment& t){
           if(ink(word[k],i,j))dot(c*cellW+i,r*cellH+j,r==24?p.hot:p.ink);
         continue;
       }
-      // Opt 0 = dense, Opt 1 = sparse
-      bool on=!(t.opt&1) || (noise(c+400)&1);
-      int speed=5+noise(c+17)%9,len=12+noise(c+53)%14,loop=26+len+noise(c+7)%8;
-      int head=int((now*speed/1000+noise(c+91)%997)%loop),dist=head-r;
-      bool live=on && dist>=0 && dist<len;
+      int len=falls[c].len,dist=falls[c].head-r;
+      bool live=falls[c].on && dist>=0 && dist<len;
       // A new minute is written from the top down, a little later in some columns
-      float hit=0.15f+noise(c*7+3)%80/100.f+(r-9)*0.055f;
+      float hit=falls[c].hit+(r-9)*0.055f;
       bool old=since<hit,fresh=!old && since<hit+0.22f;
       if(!live && !digits)continue;
       unsigned start=c*37+r*131;
-      int64_t changes=live && dist<2?now*12/1000:(now*45/100+(noise(start)%50)*1000)/1000;
-      const uint8_t* shape=kana[noise(start+unsigned(changes))%kanaCount];
+      // These numbers fit in 32 bits for the whole day
+      unsigned changes=live && dist<2?now*12/1000:(now*45/100+(noise(start)%50)*1000)/1000;
+      const uint8_t* shape=kana[noise(start+changes)%kanaCount];
       int col=dist==0?p.head:dist<3?p.hot:dist<len-4?mix(p.mid,p.tail,(dist-3)*255/(len-6)):p.tail;
       // The code is darker between the digits, so they stay easy to read
       int dimCol=mix(p.bg,col,r>8 && r<21 && c>2 && c<38?130:255);
       int fill=fresh?p.hot:p.fill,lit=fresh || (live && dist<2)?p.head:p.ink;
+      if(!digits){
+        for(int j=0;j<7;j++){
+          uint16_t* row=pixels+(r*cellH+j-topY)*240+c*cellW;
+          for(int i=0,bits=shape[j];bits;i++,bits>>=1)if(bits&1)row[i]=dimCol;
+        }
+        continue;
+      }
       for(int j=0;j<cellH;j++)for(int i=0;i<cellW;i++){
-        int x=c*cellW+i,y=r*cellH+j,a=digits?cover[old][j][x]:0;
+        int x=c*cellW+i,y=r*cellH+j,a=cover[old][j][x];
         bool bit=i<5 && j<7 && ((shape[j]>>i)&1);
         if(bit && live)dot(x,y,a?col:dimCol);
         if(a)tint(x,y,bit?lit:fill,a);

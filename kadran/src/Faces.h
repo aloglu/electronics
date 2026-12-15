@@ -67,7 +67,7 @@ const Face faces[]={
   {"RAIN",drawRain,0x0004,120,true},
   {"SWISS RAIL",drawSwissRail,0xF79E,100,false,4,4,restSwiss},
   {"WORD CLOCK",drawWordClock,0x0841,0,false,4,4,restMinute},
-  {"LAVA LAMP",drawLavaLamp,0x1002,50,false},
+  {"LAVA LAMP",drawLavaLamp,0x1002,100,false},
   {"MATRIX",drawMatrix,0x0020,50,false},
   {"ARCADE",drawArcade,0x0022,33,false,5,18},
   // A clip on CUSTOM has its own time. The rest of the picture changes each minute.

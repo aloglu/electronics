@@ -7,6 +7,9 @@
 #include <ctype.h>
 #include <glcdfont.c>  // Classic 5x7 font from the installed Adafruit GFX library
 
+// Drawing is most of the work, so ask the compiler for speed here. Arduino asks for small code.
+#pragma GCC optimize("O2")
+
 namespace deck {
 constexpr float tau=6.28318530718f;
 constexpr int bandHeight=80;
@@ -16,21 +19,24 @@ inline int lo(int a,int b){return a<b?a:b;}
 inline int hi(int a,int b){return a>b?a:b;}
 inline int clamp(int a,int b,int c){return hi(b,lo(a,c));}
 inline int mix(int a,int b,int p){
-  p=clamp(p,0,255);
+  if(p<=0)return a;
+  if(p>=255)return b;
   int q=255-p;
   // 127 rounds to the nearest level. Without it, dark blends turn green.
-  return ((((a>>11)*q+(b>>11)*p+127)/255)<<11) |
-         (((((a>>5)&63)*q+((b>>5)&63)*p+127)/255)<<5) |
-         (((a&31)*q+(b&31)*p+127)/255);
+  // For these small numbers, (v+1+(v>>8))>>8 is exactly v/255, without a slow division.
+  unsigned r=(a>>11)*q+(b>>11)*p+128,g=((a>>5)&63)*q+((b>>5)&63)*p+128,l=(a&31)*q+(b&31)*p+128;
+  return ((r+((r-1)>>8))>>8)<<11 | ((g+((g-1)>>8))>>8)<<5 | ((l+((l-1)>>8))>>8);
 }
 inline bool visible(int y){return unsigned(y-topY)<bandHeight;}
 inline void dot(int x,int y,int c){
   if(unsigned(x)<240 && visible(y)) pixels[(y-topY)*240+x]=c;
 }
 inline void box(int x,int y,int w,int h,int c){
-  int x1=lo(240,x+w), y1=lo(topY+bandHeight,y+h);
-  for(int j=hi(topY,y);j<y1;j++)
-    for(int i=hi(0,x);i<x1;i++) pixels[240*(j-topY)+i]=c;
+  int x0=hi(0,x),x1=lo(240,x+w),y1=lo(topY+bandHeight,y+h);
+  for(int j=hi(topY,y);j<y1;j++){
+    uint16_t* row=pixels+240*(j-topY);
+    for(int i=x0;i<x1;i++)row[i]=c;
+  }
 }
 inline void line(int x,int y,int X,int Y,int c){
   int dx=abs(X-x),dy=-abs(Y-y),sx=x<X?1:-1,sy=y<Y?1:-1,err=dx+dy;
@@ -148,7 +154,7 @@ struct Moment {
 constexpr int rgb(int r,int g,int b){return ((r>>3)<<11)|((g>>2)<<5)|(b>>3);}
 // Blend one pixel toward c. p is 0 to 255.
 inline void tint(int x,int y,int c,int p){
-  if(unsigned(x)<240 && visible(y)){
+  if(p>0 && unsigned(x)<240 && visible(y)){
     uint16_t& px=pixels[(y-topY)*240+x];
     px=mix(px,c,p);
   }
@@ -208,6 +214,27 @@ inline void moonDisc(int x,int y,int r,float lit,bool waxing,bool mirror,const M
       dot(x+i,y+j,col);
     }
   }
+}
+// 1/sqrt(v) with four correct digits. Much faster than sqrtf on the board.
+// Plain memcpy would be a real function call there.
+inline float root(float v){
+  uint32_t bits;
+  __builtin_memcpy(&bits,&v,4);
+  bits=0x5f3759df-(bits>>1);
+  float y;
+  __builtin_memcpy(&y,&bits,4);
+  y*=1.5f-0.5f*v*y*y;
+  return y*(1.5f-0.5f*v*y*y);
+}
+// 1/v for v above 0, with four correct digits
+inline float over(float v){
+  uint32_t bits;
+  __builtin_memcpy(&bits,&v,4);
+  bits=0x7ef311c7-bits;
+  float y;
+  __builtin_memcpy(&y,&bits,4);
+  y*=2-v*y;
+  return y*(2-v*y);
 }
 constexpr int amber=0xFDA9, aqua=0x86F9, green=0x8FF2, dim=0x448B, night=0x0862, crt=0x0041;
 } // namespace deck
