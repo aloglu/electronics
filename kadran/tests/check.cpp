@@ -70,6 +70,10 @@ int main(){
   st.handle(Hold,faceCount,true);assert(st.hub && !st.menu());
   st.handle(Hold,faceCount,true);st.handle(DoubleTap,faceCount,true);assert(st.row==Exit);
   st.handle(Hold,faceCount,true);assert(!st.menu());
+  // An empty dial label stays empty, so the Hub can remove the text
+  tm plain={};plain.tm_mday=1;
+  assert(Moment(plain,0,false,true,0,0,"IST","").brand[0]==0);
+  assert(!strcmp(Moment(plain,0,false,true,0,0,"IST","HELLO").brand,"HELLO"));
   canvas.setPing("coffee break",1000,5000);
   assert(canvas.pingActive(1000) && canvas.pingActive(5999) && !canvas.pingActive(6000));
   canvas.clearPing();
@@ -114,17 +118,30 @@ int main(){
   for(int place=0;place<2;place++){
     sky=Sky{};
     if(place)sky.place(-36.85f,174.76f);
-    for(int i=0;i<faceCount;i++)for(int look=0;look<16;look++){
+    for(int i=0;i<faceCount;i++)for(int look=0;look<faces[i].themes*4;look++){
       st.face=i;
       for(int j=0;j<6;j++){
         v.tm_hour=j*4+3;v.tm_min=(look*7+j*13)%60;v.tm_sec=j?j*11:0;v.tm_yday=j?j*70:0;
         sky.update(1797206400+j*14400);
-        Moment t(v,j*190,j%2,j%3,look&3,look>>2);
+        Moment t(v,j*190,j%2,j%3,look>>2,look&3,j%2?"IST":"",j%2?"KADRAN":"");
         for(int again=0;again<2;again++)for(int k=0;k<3;k++){
           paintBand(st,t,k,"OFF","USB");
           if(!again)memcpy(first+k*240*bandHeight,pixels,sizeof pixels);
           else assert(i==customFaceIndex || !memcmp(first+k*240*bandHeight,pixels,sizeof pixels));
         }
+      }
+    }
+  }
+
+  // A face with a rest time must not move after it, because the sketch then stops drawing
+  for(int i=0;i<faceCount;i++)if(faces[i].busy)for(int s=0;s<3;s++){
+    st.face=i;v.tm_hour=0;v.tm_min=0;v.tm_sec=s;
+    for(int again=0;again<2;again++){
+      Moment t(v,again?999:faces[i].busy,false,true);
+      for(int k=0;k<3;k++){
+        paintBand(st,t,k,"OFF","USB");
+        if(!again)memcpy(first+k*240*bandHeight,pixels,sizeof pixels);
+        else assert(!memcmp(first+k*240*bandHeight,pixels,sizeof pixels));
       }
     }
   }

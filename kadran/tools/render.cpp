@@ -8,7 +8,7 @@ using namespace deck;
 
 int main(int argc,char** argv){
   if(argc==2 && !strcmp(argv[1],"--list")){
-    for(int i=0;i<faceCount;i++)printf("%s\n",faces[i].name);
+    for(int i=0;i<faceCount;i++)printf("%s\t%d\n",faces[i].name,faces[i].themes);
     return 0;
   }
   if(argc!=15){
@@ -34,7 +34,7 @@ int main(int argc,char** argv){
   st.face=a[0];
   st.twelve=a[3];
   st.motion=a[4];
-  st.faceTheme[st.face]=uint8_t(a[1]&3);
+  st.faceTheme[st.face]=uint8_t(a[1]%faces[st.face].themes);
   st.faceOpt[st.face]=uint8_t(a[2]&3);
   Moment t(local,a[11],st.twelve,st.motion,st.faceTheme[st.face],st.faceOpt[st.face],st.metroCode,st.dialText);
   for(int band=0;band<3;band++){

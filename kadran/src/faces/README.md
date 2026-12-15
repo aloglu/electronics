@@ -2,7 +2,8 @@
 
 Each file draws one clock face. For example, `Orbital.h` draws a globe.
 The globe shows where it is day and night now, and the moon shows its real phase.
-The radar targets, train times, and seismograph traces are for decoration.
+The radar targets, seismograph traces, and the small trains, people and cats on METRO are for decoration.
+On METRO, the inner train shows the minute and the outer train shows the second.
 
 Use the parts and tools in the [project guide](../../README.md).
 Compile and upload the whole sketch. Tap the button to see the next face.
@@ -16,6 +17,13 @@ Add its name, themes, and options to `web/index.html`, then run `python3 tools/p
 
 `GlobeMaps.h` holds the planet maps for ORBITAL. They come from NASA, JPL and USGS pictures.
 To change a map, read the notes at the top of `tools/make_globe.py` and run it.
+
+`Type.h` holds large smooth numerals and letters. `Smooth.h` draws them.
+To add a size or a letter, read the notes at the top of `tools/make_type.py` and run it.
+`MetroMap.h` holds the METRO map. To change it, edit and run `tools/make_metro.py`.
+
+In `Faces.h`, each face has a time between pictures in milliseconds. It can also have a theme count and a rest time.
+The sketch sends only the parts of the screen that changed, so small movements can be smooth.
 
 To see a face without the board, run `python3 tools/preview.py orbital --themes`.
 The tool saves `build/preview.png`. See the [test instructions](../../tests/README.md).

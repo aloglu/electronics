@@ -3,7 +3,7 @@
 
 Examples:
   python3 tools/preview.py                      # all faces on one sheet
-  python3 tools/preview.py orbital --themes     # the four themes of one face
+  python3 tools/preview.py orbital --themes     # all themes of one face
   python3 tools/preview.py terminal --time 06:30:00 -o terminal.png
   python3 tools/preview.py orbital --location 41.01,28.98 --zone '<+03>-3'
 """
@@ -47,7 +47,8 @@ def build():
 
 def face_names():
     out = subprocess.run([str(BINARY), '--list'], check=True, capture_output=True, text=True).stdout
-    return out.splitlines()
+    rows = [line.split('\t') for line in out.splitlines()]
+    return [r[0] for r in rows], [int(r[1]) for r in rows]
 
 
 def pick_face(names, text):
@@ -110,8 +111,8 @@ def save_png(path, rgb, scale):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('face', nargs='?', help='face name or number; leave out for all faces')
-    parser.add_argument('--themes', action='store_true', help='show all four themes of the face')
-    parser.add_argument('--theme', type=int, default=0, choices=range(4))
+    parser.add_argument('--themes', action='store_true', help='show all themes of the face')
+    parser.add_argument('--theme', type=int, default=0)
     parser.add_argument('--opt', type=int, default=0, choices=range(4), help='face option value')
     parser.add_argument('--date', default='2026-12-14', help='YYYY-MM-DD')
     parser.add_argument('--time', default='21:48:37', help='HH:MM:SS')
@@ -127,12 +128,12 @@ def main():
 
     when = datetime.strptime(f'{args.date} {args.time}', '%Y-%m-%d %H:%M:%S')
     build()
-    names = face_names()
+    names, themes = face_names()
     if args.face is None:
         jobs = [(i, args.theme) for i in range(len(names))]
     else:
         face = pick_face(names, args.face)
-        jobs = [(face, t) for t in range(4)] if args.themes else [(face, args.theme)]
+        jobs = [(face, t) for t in range(themes[face])] if args.themes else [(face, args.theme)]
     tiles = [render(f, t, args, when) for f, t in jobs]
     picture = tiles[0] if len(tiles) == 1 else sheet(tiles, 4)
     out = Path(args.output) if args.output else BUILD / 'preview.png'

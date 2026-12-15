@@ -24,18 +24,20 @@ struct Face {
   void (*draw)(const Moment&);
   int background, interval;
   bool corner;  // show AM/PM at the bottom, for faces that do not show it themselves
+  int themes=4;
+  int busy=0;   // if not 0, motion is only in this many ms at the start of each second
 };
 const Face faces[]={
   {"TERMINAL",drawTerminal,crt,250,false},
-  {"FLIP CLOCK",drawFlip,0x0841,90,true},
+  {"FLIP CLOCK",drawFlip,0x0841,33,false,12,700},
   {"RADAR",drawRadar,0x0041,120,false},
-  {"METRO",drawMetro,0x0841,120,true},
+  {"METRO",drawMetro,0x0841,33,false,6},
   {"ORBITAL",drawOrbital,0x0023,160,false},
   {"RAIN",drawRain,0x0004,120,true},
   {"SWISS RAIL",drawSwissRail,0xF79E,100,false},
   {"WORD CLOCK",drawWordClock,0x0841,0,false},
-  {"LAVA LAMP",drawLavaLamp,0x1002,120,true},
-  {"MATRIX",drawMatrix,0x0020,110,true},
+  {"LAVA LAMP",drawLavaLamp,0x1002,50,false},
+  {"MATRIX",drawMatrix,0x0020,50,false},
   {"ARCADE",drawArcade,0x0022,120,true},
   {"CUSTOM",drawCustom,0x0841,80,false},
   {"DAY ARC",drawDayArc,0x0042,0,false},

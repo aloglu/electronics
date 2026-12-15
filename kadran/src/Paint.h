@@ -18,9 +18,10 @@ inline int clamp(int a,int b,int c){return hi(b,lo(a,c));}
 inline int mix(int a,int b,int p){
   p=clamp(p,0,255);
   int q=255-p;
-  return ((((a>>11)*q+(b>>11)*p)/255)<<11) |
-         (((((a>>5)&63)*q+((b>>5)&63)*p)/255)<<5) |
-         (((a&31)*q+(b&31)*p)/255);
+  // 127 rounds to the nearest level. Without it, dark blends turn green.
+  return ((((a>>11)*q+(b>>11)*p+127)/255)<<11) |
+         (((((a>>5)&63)*q+((b>>5)&63)*p+127)/255)<<5) |
+         (((a&31)*q+(b&31)*p+127)/255);
 }
 inline bool visible(int y){return unsigned(y-topY)<bandHeight;}
 inline void dot(int x,int y,int c){
@@ -103,7 +104,7 @@ inline void stars(int count,int color){
   for(int i=0;i<count;i++)dot(noise(i)%240,noise(i+238)%240,color);
 }
 struct Moment {
-  char hm[6], date[11], sec[3], previous[6], full[9];
+  char hm[6], date[11], dateBefore[11], sec[3], previous[6], full[9];
   int s, hour, minute, ms, yday;
   bool twelve, motion;
   const char* period;
@@ -113,12 +114,20 @@ struct Moment {
   Moment(const tm& t,int fraction,bool twelveHour,bool animate,uint8_t th=0,uint8_t op=0,const char* code="IST",const char* br="KADRAN"):
       s(t.tm_sec),hour(t.tm_hour),minute(t.tm_min),ms(fraction),yday(t.tm_yday),
       twelve(twelveHour),motion(animate),theme(th),opt(op){
-    if(code && code[0]){strncpy(tag,code,3);tag[3]=0;}
-    if(br && br[0]){strncpy(brand,br,10);brand[10]=0;}
+    if(code){strncpy(tag,code,3);tag[3]=0;}
+    if(br){strncpy(brand,br,10);brand[10]=0;}
     period=twelve?(hour>=12?"PM":"AM"):"24 H";
     strftime(hm,sizeof hm,twelve?"%I:%M":"%H:%M",&t);
     strftime(date,sizeof date,"%a %d %b",&t);
     for(char* p=date;*p;++p)*p=toupper(*p);
+    strcpy(dateBefore,date);
+    if(hour==0 && minute==0){
+      // The date one minute ago, for faces that show the change
+      tm eve=t;
+      eve.tm_mday--;eve.tm_hour=12;eve.tm_isdst=-1;mktime(&eve);
+      strftime(dateBefore,sizeof dateBefore,"%a %d %b",&eve);
+      for(char* p=dateBefore;*p;++p)*p=toupper(*p);
+    }
     strftime(sec,sizeof sec,"%S",&t);
     snprintf(full,sizeof full,"%s:%s",hm,sec);
     tm old=t;
@@ -150,6 +159,18 @@ inline void glow(int x,int y,int r,int c,float strength){
       float d=sqrtf(float(i*i+j*j))/r;
       if(d<1)tint(x+i,y+j,c,int(strength*(1-d)*(1-d)));
     }
+}
+// Line with round ends and smooth edges. It can sit between pixels.
+inline void seg(float x0,float y0,float x1,float y1,float r,int c){
+  float dx=x1-x0,dy=y1-y0,len=dx*dx+dy*dy;
+  if(len<1e-6f)len=1e-6f;
+  int left=hi(0,int(floorf(fminf(x0,x1)-r-1))),right=lo(239,int(fmaxf(x0,x1)+r+1));
+  int low=lo(topY+bandHeight-1,int(fmaxf(y0,y1)+r+1));
+  for(int y=hi(topY,int(floorf(fminf(y0,y1)-r-1)));y<=low;y++)for(int x=left;x<=right;x++){
+    float u=fminf(1,fmaxf(0,((x-x0)*dx+(y-y0)*dy)/len));
+    float ex=x-x0-u*dx,ey=y-y0-u*dy,d2=ex*ex+ey*ey;
+    if(d2<(r+0.5f)*(r+0.5f))tint(x,y,c,int((r+0.5f-sqrtf(d2))*255));
+  }
 }
 // True if bigDigit(0,0,w,h,ch,...,t) would paint the pixel at (x,y)
 inline bool digitInk(char ch,int x,int y,int w,int h,int t){

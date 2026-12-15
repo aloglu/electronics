@@ -36,9 +36,9 @@ struct Sync {
       if(store.getBytesLength("fth")==sizeof st.faceTheme)store.getBytes("fth",st.faceTheme,sizeof st.faceTheme);
       if(store.getBytesLength("fop")==sizeof st.faceOpt)store.getBytes("fop",st.faceOpt,sizeof st.faceOpt);
       String mc=store.getString("mcode","IST");
-      if(mc.length()>=1){strncpy(st.metroCode,mc.c_str(),3);st.metroCode[3]=0;}
+      strncpy(st.metroCode,mc.c_str(),3);st.metroCode[3]=0;  // may be empty
       String dt=store.getString("dtxt","KADRAN");
-      if(dt.length()>=1){strncpy(st.dialText,dt.c_str(),10);st.dialText[10]=0;}
+      strncpy(st.dialText,dt.c_str(),10);st.dialText[10]=0;  // may be empty
       if(store.getBytesLength("net")==sizeof net)store.getBytes("net",&net,sizeof net);
       zone=store.getString("zone","UTC0");
       if(store.isKey("lat") && store.isKey("lon"))sky.place(store.getFloat("lat",0),store.getFloat("lon",0));

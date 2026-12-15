@@ -405,7 +405,8 @@ struct Hub {
         int fi = server.arg("fidx").toInt();
         if (fi >= 0 && fi < faceCount) {
           if (server.hasArg("ftheme")) {
-            st.faceTheme[fi] = uint8_t(server.arg("ftheme").toInt()) & 3;
+            int th = server.arg("ftheme").toInt();
+            st.faceTheme[fi] = th >= 0 && th < faces[fi].themes ? uint8_t(th) : 0;
             facePrefsDirty = true;
             dirty = true;
           }
@@ -434,15 +435,11 @@ struct Hub {
         dt.trim();
         dt.toUpperCase();
         memset(st.dialText, 0, sizeof st.dialText);
-        if (dt.length() == 0) {
-          strcpy(st.dialText, "KADRAN");
-        } else {
-          size_t n = 0;
-          for (size_t i = 0; i < dt.length() && n < 10; ++i) {
-            char c = dt[i];
-            if (c >= 32 && c <= 126 && c != '"' && c != '\\') st.dialText[n++] = c;
-          }
-          if (n == 0) strcpy(st.dialText, "KADRAN");
+        // An empty label is allowed. It removes the text from the dial.
+        size_t n = 0;
+        for (size_t i = 0; i < dt.length() && n < 10; ++i) {
+          char c = dt[i];
+          if (c >= 32 && c <= 126 && c != '"' && c != '\\') st.dialText[n++] = c;
         }
         canvas.hasBrandSprite = false;
         if (fsReady && LittleFS.exists("/brand.bin")) LittleFS.remove("/brand.bin");
@@ -453,7 +450,8 @@ struct Hub {
         String mc = server.arg("mcode");
         mc.trim();
         mc.toUpperCase();
-        if (mc.length() >= 1 && mc.length() <= 3) {
+        // An empty code is allowed. METRO then shows the full date.
+        if (mc.length() <= 3) {
           memset(st.metroCode, 0, sizeof st.metroCode);
           for (size_t i = 0; i < mc.length() && i < 3; ++i) {
             char c = mc[i];

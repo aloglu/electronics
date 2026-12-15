@@ -249,6 +249,8 @@ input,textarea{
 .seg{
   display:flex;border:2px solid var(--border);background:var(--tray);overflow:hidden;
 }
+.seg.many{flex-wrap:wrap;}
+.seg.many button{flex:1 0 30%;border-bottom:2px solid var(--border);}
 .seg button{
   flex:1;border:none;border-right:2px solid var(--border);
   background:transparent;color:var(--ink);
@@ -629,8 +631,13 @@ body.modal-open{overflow:hidden;}
       <div class="seg" id="fcOptSeg"></div>
     </div>
 
+    <div id="fcOpt2Wrap" style="display:none;margin-bottom:10px;">
+      <div class="mono" style="font-size:10px;font-weight:800;color:var(--muted);margin-bottom:5px;" id="fcOpt2Label">OPTION</div>
+      <div class="seg" id="fcOpt2Seg"></div>
+    </div>
+
     <div id="fcMetroWrap" style="display:none;margin-bottom:10px;">
-      <div class="mono" style="font-size:10px;font-weight:800;color:var(--muted);margin-bottom:5px;">AIRPORT / CITY CODE (3 CHARS)</div>
+      <div class="mono" style="font-size:10px;font-weight:800;color:var(--muted);margin-bottom:5px;">CITY CODE (UP TO 3 CHARS, EMPTY = NONE)</div>
       <div class="row" style="gap:6px;">
         <input class="field mono" id="metroCodeInput" maxlength="3" style="width:96px;text-transform:uppercase;text-align:center;" value="IST">
         <button class="btn sm primary" onclick="saveMetroCode()">SET CODE</button>
@@ -640,7 +647,7 @@ body.modal-open{overflow:hidden;}
     <div id="fcBrandWrap" style="display:none;margin-bottom:10px;">
       <div class="mono" style="font-size:10px;font-weight:800;color:var(--muted);margin-bottom:5px;">DIAL LABEL (TEXT OR EMOJI)</div>
       <div class="row" style="gap:6px;">
-        <input class="field" id="brandInput" maxlength="10" style="flex:1;min-width:0;" value="KADRAN" placeholder="KADRAN or 🔥">
+        <input class="field" id="brandInput" maxlength="10" style="flex:1;min-width:0;" value="KADRAN" placeholder="EMPTY = NO LABEL">
         <button class="btn sm primary" onclick="saveBrandLabel()">SET</button>
         <button class="btn sm" onclick="resetBrandLabel()">RESET</button>
       </div>
@@ -782,14 +789,14 @@ const FACE_STYLE=[
 // Per-face customization metadata
 const FACE_CFG={
   0:{tLabel:'PHOSPHOR',themes:['GREEN','AMBER','ICE','PAPER'],oLabel:'SCANLINES',opts:['ON','OFF']},
-  1:{tLabel:'CHASSIS',themes:['CHARCOAL','CREAM','RED','NAVY'],oLabel:'SECONDS',opts:['SHOW','MINIMAL'],brand:true},
+  1:{tLabel:'CHASSIS',themes:['CHARCOAL','CREAM','SILVER','NAVY','FOREST','WALNUT','VERMILION','MUSTARD','BUBBLEGUM','MINT','GRAPE','CONFETTI'],oLabel:'SECONDS',opts:['SHOW','HIDE'],o2Label:'CARDS',opts2:['CLASSIC','SWAPPED'],brand:true},
   2:{tLabel:'SCOPE COLOR',themes:['P1 GREEN','P3 AMBER','P7 BLUE','ICE'],oLabel:'SWEEP SPEED',opts:['4 S','60 S']},
-  3:{tLabel:'BOARD THEME',themes:['GOLD','SWISS','BLUE','CREAM'],oLabel:'LEFT TILE',opts:['GATE','CITY','FLIGHT'],metro:true},
+  3:{tLabel:'MAP',themes:['DAY','NIGHT','BLUEPRINT','CREAM','CANDY','FOREST'],oLabel:'SIGN',opts:['DATE','NEXT STOP'],o2Label:'VISITORS',opts2:['ON','OFF'],metro:true},
   4:{tLabel:'WORLD',themes:['EARTH','MARS','EUROPA','WIRE'],oLabel:'MOON',opts:['ORBIT','PARKED']},
   5:{tLabel:'PALETTE',themes:['NEON','BLUE','AMBER','MONO'],oLabel:'INTENSITY',opts:['STORM','DRIZZLE']},
   6:{tLabel:'DIAL',themes:['WHITE','BLACK','CREAM','YELLOW'],oLabel:'SECOND HAND',opts:['SWEEP','TICK'],brand:true},
   7:{tLabel:'GLOW COLOR',themes:['AMBER','WHITE','MINT','VERMILION'],oLabel:'LETTERS',opts:['GLOW','FLAT','WORDS ONLY']},
-  8:{tLabel:'WAX PALETTE',themes:['SUNSET','ACID','OCEAN','VIOLET'],oLabel:'FLOW SPEED',opts:['CALM','BOIL']},
+  8:{tLabel:'WAX PALETTE',themes:['SUNSET','ACID','OCEAN','VIOLET'],oLabel:'FLOW SPEED',opts:['CALM','BOIL'],o2Label:'DATE',opts2:['SHOW','HIDE']},
   9:{tLabel:'RAIN COLOR',themes:['GREEN','RED','GOLD','CYAN'],oLabel:'DENSITY',opts:['DENSE','SPARSE']},
   10:{tLabel:'ARCADE PALETTE',themes:['CLASSIC','PINK','MINT','AMBER'],oLabel:'TRACK MODE',opts:['EAT DOTS','RAINBOW']},
   12:{tLabel:'SKY',themes:['DUSK','DAYLIGHT','MONO','AURORA'],oLabel:'MIDNIGHT',opts:['BOTTOM','TOP']},
@@ -1600,30 +1607,33 @@ function renderFaceCustomizer(){
 
   const tWrap=document.getElementById('fcThemeWrap');
   const oWrap=document.getElementById('fcOptWrap');
+  const o2Wrap=document.getElementById('fcOpt2Wrap');
   const mWrap=document.getElementById('fcMetroWrap');
   const bWrap=document.getElementById('fcBrandWrap');
   if(!cfg){
-    tWrap.style.display='none';oWrap.style.display='none';
+    tWrap.style.display='none';oWrap.style.display='none';o2Wrap.style.display='none';
     mWrap.style.display='none';bWrap.style.display='none';
     return;
   }
   tWrap.style.display='block';
   oWrap.style.display='block';
+  o2Wrap.style.display=cfg.opts2?'block':'none';
   mWrap.style.display=cfg.metro?'block':'none';
   bWrap.style.display=cfg.brand?'block':'none';
   if(cfg.metro){
     const mi=document.getElementById('metroCodeInput');
-    if(document.activeElement!==mi)mi.value=state.metroCode||'IST';
+    if(document.activeElement!==mi)mi.value=state.metroCode??'IST';
   }
   if(cfg.brand){
     const bi=document.getElementById('brandInput');
-    if(document.activeElement!==bi && !state.hasBrandSprite)bi.value=state.dialText||'KADRAN';
+    if(document.activeElement!==bi && !state.hasBrandSprite)bi.value=state.dialText??'KADRAN';
   }
   const curT=(state.faceTheme&&state.faceTheme[idx])||0;
   const curO=(state.faceOpt&&state.faceOpt[idx])||0;
   document.getElementById('fcThemeLabel').textContent=cfg.tLabel;
   const tSeg=document.getElementById('fcThemeSeg');
   tSeg.innerHTML='';
+  tSeg.classList.toggle('many',cfg.themes.length>4);
   cfg.themes.forEach((lbl,i)=>{
     const b=document.createElement('button');
     b.textContent=lbl;
@@ -1634,13 +1644,22 @@ function renderFaceCustomizer(){
   document.getElementById('fcOptLabel').textContent=cfg.oLabel;
   const oSeg=document.getElementById('fcOptSeg');
   oSeg.innerHTML='';
-  cfg.opts.forEach((lbl,i)=>{
+  // With two option rows, bit 0 is the first row and bit 1 is the second
+  const two=!!cfg.opts2, first=two?curO&1:curO, second=curO>>1;
+  const row=(seg,labels,cur,value)=>labels.forEach((lbl,i)=>{
     const b=document.createElement('button');
     b.textContent=lbl;
-    if(curO===i)b.className='active';
-    b.onclick=()=>postState({fidx:idx,fopt:i});
-    oSeg.appendChild(b);
+    if(cur===i)b.className='active';
+    b.onclick=()=>postState({fidx:idx,fopt:value(i)});
+    seg.appendChild(b);
   });
+  row(oSeg,cfg.opts,first,i=>two?i|second<<1:i);
+  const o2Seg=document.getElementById('fcOpt2Seg');
+  o2Seg.innerHTML='';
+  if(two){
+    document.getElementById('fcOpt2Label').textContent=cfg.o2Label;
+    row(o2Seg,cfg.opts2,second,i=>first|i<<1);
+  }
 }
 
 function toggleBootFace(){
@@ -1659,14 +1678,14 @@ function toggleFaceHide(){
 
 function saveMetroCode(){
   const raw=(document.getElementById('metroCodeInput').value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3);
-  if(!raw){toast('ENTER 1-3 CHARS');return;}
   postState({mcode:raw});
-  toast('CODE: '+raw);
+  toast(raw?'CODE: '+raw:'CODE REMOVED');
 }
 
 async function saveBrandLabel(){
   const val=(document.getElementById('brandInput').value||'').trim();
-  if(!val){resetBrandLabel();return;}
+  // Empty removes the label from the dial
+  if(!val){await postState({dtxt:''});toast('LABEL REMOVED');return;}
   // Pure ASCII -> fast crisp bitmap text
   if(/^[\x20-\x7E]+$/.test(val)){
     await postState({dtxt:val.toUpperCase().slice(0,10)});
@@ -1680,7 +1699,7 @@ async function saveBrandLabel(){
   g.clearRect(0,0,80,18);
   // Pick legible text color for current face theme (light dials -> dark ink, dark dials -> warm ivory)
   const f=state.face||0, th=(state.faceTheme&&state.faceTheme[f])||0;
-  const lightDial=(f===6 && th!==1) || (f===1 && th===1);
+  const lightDial=(f===6 && th!==1) || (f===1 && [1,2,7,8,9,11].includes(th));
   g.fillStyle=lightDial?'#191816':'#F5EFE2';
   g.font='bold 14px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
   g.textAlign='center';g.textBaseline='middle';

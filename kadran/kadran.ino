@@ -23,6 +23,38 @@ void sampleButton(){
   if(event!=deck::None)pending=event;
 }
 
+// The screen cable is slow. A full picture takes about 58 ms, so send only what changed.
+// The screen is split into tiles of 16 x 16 pixels, and each tile keeps a checksum.
+uint32_t tiles[15][15];
+bool sendAll=true;
+
+void sendStrip(int y){
+  const uint16_t* px=deck::pixels+(y-deck::topY)*240;
+  uint16_t changed=0;
+  for(int i=0;i<15;i++){
+    uint32_t sum=2166136261u;
+    for(int j=0;j<16;j++){
+      const uint16_t* row=px+j*240+i*16;
+      for(int k=0;k<16;k+=2){
+        sum=(sum^(row[k]|uint32_t(row[k+1])<<16))*16777619u;
+        sum^=sum>>15;
+      }
+    }
+    if(sendAll || sum!=tiles[y/16][i]){tiles[y/16][i]=sum;changed|=1<<i;}
+  }
+  // Send each group of neighbouring tiles as one block
+  for(int i=0;i<15;i++)if(changed>>i&1){
+    int end=i;
+    while(end<15 && (changed>>end&1))end++;
+    int w=(end-i)*16;
+    lcd.startWrite();
+    lcd.setAddrWindow(i*16,y,w,16);
+    for(int j=0;j<16;j++)lcd.writePixels(const_cast<uint16_t*>(px)+j*240+i*16,w);
+    lcd.endWrite();
+    i=end;
+  }
+}
+
 void setup(){
   pinMode(D4,INPUT_PULLUP);
   Serial.begin(115200);
@@ -91,7 +123,7 @@ void loop(){
   if(appliedRot!=state.rotation){
     appliedRot=state.rotation;
     lcd.setRotation(appliedRot);
-    redraw=true;
+    redraw=true;sendAll=true;
   }
 
   if(!hub.active){
@@ -106,6 +138,7 @@ void loop(){
      deck::canvas.overlay==0 && !deck::canvas.timerActive && !deck::canvas.pingActive(now)){
     uint16_t px=hub.patchX, py=hub.patchY, pw=hub.patchW, ph=hub.patchH;
     hub.patchPending=false;
+    sendAll=true;  // the checksums do not know about this drawing
     for(uint16_t y=py;y<py+ph;++y){
       lcd.drawRGBBitmap(px,y,deck::canvas.frame+size_t(y)*240+px,pw,1);
       if((y&7)==0)sampleButton();
@@ -124,9 +157,14 @@ void loop(){
   bool second=tv.tv_sec!=lastSecond;
   bool full=redraw || clipTick || tv.tv_sec/60!=lastSecond/60;
   int interval=state.motion?deck::faces[state.face].interval:0;
+  // Some faces rest for part of each second. The extra time lets the last move finish.
+  int busy=deck::faces[state.face].busy;
+  if(busy && tv.tv_usec/1000>busy+100)interval=0;
   bool timerTick=deck::canvas.timerActive && (now-lastFrame>=250);
   if((state.menu() || hub.showInfo)?redraw:(full || second || timerTick || (interval && now-lastFrame>=uint32_t(interval)))){
     lastFrame=now;
+    // Send the whole picture once a minute, in case the cable had a fault
+    if(tv.tv_sec/60!=lastSecond/60)sendAll=true;
     tm local;localtime_r(&tv.tv_sec,&local);
     deck::sky.update(tv.tv_sec);
     deck::Moment t(local,tv.tv_usec/1000,state.twelve,state.motion,
@@ -143,13 +181,14 @@ void loop(){
         deck::paintBand(state,t,band,clockSync.status,clockSync.source,hub.statusLabel(),now);
       }
       for(int y=0;y<deck::bandHeight;y+=16){
-        lcd.drawRGBBitmap(0,deck::topY+y,deck::pixels+240*y,240,16);
+        sendStrip(deck::topY+y);
         sampleButton();
         if(hub.active && (y&16))hub.poll(state,millis());
       }
     }
     lastSecond=tv.tv_sec;
     redraw=false;
+    if(full)sendAll=false;  // a part of the screen can stay undrawn in other frames
   }
   delay(2);
 }
