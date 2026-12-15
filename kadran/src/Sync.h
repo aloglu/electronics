@@ -46,6 +46,7 @@ struct Sync {
       if(st.bootFace>=0)st.face=st.bootFace;
       st.rotation=store.getUChar("rot",0)&3;
       st.hiddenMask=store.getUInt("hide",0);
+      st.light=store.getBool("light",false);
       if(store.getBytesLength("fth")==sizeof st.faceTheme)store.getBytes("fth",st.faceTheme,sizeof st.faceTheme);
       if(store.getBytesLength("fop")==sizeof st.faceOpt)store.getBytes("fop",st.faceOpt,sizeof st.faceOpt);
       String mc=store.getString("mcode","IST");
@@ -58,6 +59,7 @@ struct Sync {
       for(int i=0;i<3;i++){String name=store.getString(keys[i],circuits.names[i]);circuits.setName(i,name.c_str());}
       if(store.getBytesLength("plan")==sizeof plan.keep)store.getBytes("plan",&plan.keep,sizeof plan.keep);
       plan.check(count);
+      plan.setNote(store.getString("note","").c_str(),0,0);plan.noteDirty=false;
       if(store.getBytesLength("net")==sizeof net)store.getBytes("net",&net,sizeof net);
       zone=store.getString("zone","UTC0");
       if(store.isKey("lat") && store.isKey("lon"))sky.place(store.getFloat("lat",0),store.getFloat("lon",0));
@@ -117,6 +119,7 @@ struct Sync {
     store.putBytes("fth",st.faceTheme,sizeof st.faceTheme);
     store.putBytes("fop",st.faceOpt,sizeof st.faceOpt);
     store.putUInt("hide",st.hiddenMask);
+    store.putBool("light",st.light);
     store.putChar("boot",st.bootFace);
     store.putString("mcode",st.metroCode);
     store.putString("dtxt",st.dialText);

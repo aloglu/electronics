@@ -58,6 +58,7 @@ struct State {
   int face=0;
   // SAVER is on when motion is false. The name stays for the saved settings and the Hub.
   bool twelve=false,motion=true,wifi=false,hub=false;
+  bool light=false;   // show a small light on the face while the Hub is on
   uint8_t rotation=0; // 0=0°, 1=90°, 2=180°, 3=270°
   int8_t bootFace=-1; // -1 = last used, 0..count-1 = fixed boot face
   uint8_t faceTheme[maxFaces]={};

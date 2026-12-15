@@ -93,7 +93,7 @@ void loop(){
     if(!state.menu() && !hub.showInfo && g==deck::Tap &&
        (deck::plan.due || deck::canvas.pingActive(now) || (deck::canvas.timerActive && deck::canvas.timerRemainingMs(now)==0))){
       if(deck::plan.due){deck::plan.dismiss(now);deck::canvas.clearPing();}
-      else if(deck::canvas.pingActive(now))deck::canvas.clearPing();
+      else if(deck::canvas.pingActive(now)){deck::plan.setNote("",0,now);deck::canvas.clearPing();}
       else deck::canvas.stopTimer();
       redraw=true;
     }else if(hub.showInfo){
@@ -117,7 +117,7 @@ void loop(){
   if(hub.dirty){redraw=true;hub.dirty=false;changedAt=now;}
   // pack() holds only four bits of the face number, so compare the face too
   bool unsaved=clockSync.available && (saved!=state.pack() || savedFace!=state.face || savedRot!=state.rotation ||
-                                      savedOverlay!=deck::canvas.overlay || hub.facePrefsDirty || deck::plan.dirty);
+                                      savedOverlay!=deck::canvas.overlay || hub.facePrefsDirty || deck::plan.dirty || deck::plan.noteDirty);
   if(unsaved && now-changedAt>=2000){
     if(clockSync.save(state)){
       saved=state.pack();savedFace=uint8_t(state.face);savedRot=state.rotation;
@@ -128,6 +128,10 @@ void loop(){
       if(deck::plan.dirty){
         clockSync.store.putBytes("plan",&deck::plan.keep,sizeof deck::plan.keep);
         deck::plan.dirty=false;
+      }
+      if(deck::plan.noteDirty){
+        clockSync.store.putString("note",deck::plan.noteStays?deck::plan.note:"");
+        deck::plan.noteDirty=false;
       }
       if(hub.facePrefsDirty){
         clockSync.saveFacePrefs(state);
@@ -149,7 +153,7 @@ void loop(){
   }
 
   // A drawing on the Hub light needs a full picture, or the light goes away
-  bool lamp=state.hub && hub.patchX<deck::lampX+deck::lampSize && hub.patchX+hub.patchW>deck::lampX && hub.patchY+hub.patchH>deck::lampY;
+  bool lamp=state.hub && state.light && hub.patchX<deck::lampX+deck::lampSize && hub.patchX+hub.patchW>deck::lampX && hub.patchY+hub.patchH>deck::lampY;
   // Fast path: live touch-drawing patch push without redrawing the whole screen
   if(hub.patchPending && !redraw && !state.menu() && !hub.showInfo &&
      state.face==deck::customFaceIndex && deck::canvas.frame &&

@@ -133,6 +133,17 @@ int main(){
     assert(!p.step(at(20,6,59),true,0));s=p.step(at(20,7,0),true,0);assert(s && s->face==5);  // once each day
     assert(p.setSlots("0;420,5,0",faceCount) && !p.step(at(20,7,1),true,0));
     p.keep.count=200;p.check(faceCount);assert(!p.keep.count && !p.keep.slots);
+    // A note to yourself
+    static Plan n;
+    n.setNote("Buy \"milk\"",60,1000);assert(!strcmp(n.note,"Buy milk") && n.noteLeft(1000)==60 && !n.noteDirty);
+    assert(!strcmp(n.show(1000),"Buy milk") && !n.show(15999) && !strcmp(n.show(16000),"Buy milk"));
+    n.step(0,false,60999);assert(n.note[0]);n.step(0,false,61000);assert(!n.note[0] && !n.noteLeft(90000) && !n.show(90000));
+    n.setNote("Stay",0,0xffffff00U);assert(n.noteDirty && n.noteLeft(5)==-1);n.noteDirty=false;
+    n.step(0,false,0x7fffffffU);assert(!strcmp(n.note,"Stay"));
+    n.setNote("",0,5);assert(!n.note[0] && n.noteDirty && !n.noteStays && !n.show(5));
+    n.noteDirty=false;n.setNote("0123456789012345678901234567890123456789XYZ",99999999,5);assert(strlen(n.note)==40 && n.noteLeft(5)==86400 && !n.noteDirty);
+    assert(n.setItems("630,127,1,Call"));n.step(at(14,10,29,59),true,100);n.step(at(14,10,30),true,200);
+    assert(!strcmp(n.show(200),"Call"));n.dismiss(300);assert(!strcmp(n.show(300),n.note));  // the reminder goes first
   }
   // An empty dial label stays empty, so the Hub can remove the text
   tm plain={};plain.tm_mday=1;

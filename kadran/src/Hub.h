@@ -360,6 +360,14 @@ struct Hub {
     }
     j += "],\"hiddenMask\":";
     j += st.hiddenMask;
+    j += ",\"light\":";
+    j += st.light ? "true" : "false";
+    j += ",\"note\":\"";
+    j += plan.note;
+    j += "\",\"noteLeft\":";
+    j += plan.noteLeft(now);
+    j += ",\"due\":";
+    j += plan.due ? __builtin_ctz(plan.due) : -1;
     j += ",\"bootFace\":";
     j += int(st.bootFace);
     j += ",\"metroCode\":\"";
@@ -433,6 +441,12 @@ struct Hub {
     boundSync = &sync;
   }
 
+  void sendFile(const char* type, const uint8_t* data, size_t size) {
+    server.sendHeader("Cache-Control", "public, max-age=86400");
+    server.sendHeader("Connection", "close");
+    server.send_P(200, type, reinterpret_cast<const char*>(data), size);
+  }
+
   void startServer() {
     if (serverStarted) return;
     serverStarted = true;
@@ -458,6 +472,12 @@ struct Hub {
       server.sendHeader("Connection", "close");
       server.send_P(200, "application/wasm", reinterpret_cast<const char*>(webFacesGz), webFacesGzLen);
     });
+
+    // So the phone can keep the Hub on its home screen, with an icon
+    server.on("/app.webmanifest", HTTP_GET, [this]() { sendFile("application/manifest+json", appManifest, appManifestLen); });
+    server.on("/icon.svg", HTTP_GET, [this]() { sendFile("image/svg+xml", iconSvg, iconSvgLen); });
+    server.on("/icon.png", HTTP_GET, [this]() { sendFile("image/png", icon192, icon192Len); });
+    server.on("/icon-512.png", HTTP_GET, [this]() { sendFile("image/png", icon512, icon512Len); });
 
     // One picture of the clip, for the phone
     server.on("/api/frame", HTTP_GET, [this]() {
@@ -554,6 +574,10 @@ struct Hub {
             facePrefsDirty = true;
           }
         }
+      }
+      if (server.hasArg("light")) {
+        st.light = server.arg("light").toInt() != 0;
+        facePrefsDirty = dirty = true;
       }
       if (server.hasArg("bootFace")) {
         int bf = server.arg("bootFace").toInt();
@@ -659,11 +683,13 @@ struct Hub {
     server.on("/api/ping", HTTP_POST, [this]() {
       uint32_t now = millis();
       lastActivity = now;
-      String txt = server.arg("text");
-      uint32_t sec = server.hasArg("sec") ? uint32_t(server.arg("sec").toInt()) : 20;
-      if (sec < 3) sec = 3;
-      if (sec > 120) sec = 120;
-      canvas.setPing(txt.c_str(), now, sec * 1000UL);
+      // "due" clears the reminder that shows now. A note with no text clears the note. 0 seconds means no limit.
+      if (server.hasArg("due")) plan.dismiss(now);
+      if (server.hasArg("text")) {
+        uint32_t sec = server.hasArg("sec") ? uint32_t(server.arg("sec").toInt()) : 20;
+        plan.setNote(server.arg("text").c_str(), sec, now);
+      }
+      canvas.clearPing();
       showInfo = false;
       dirty = true;
       server.send(200, "application/json", "{\"ok\":true}");

@@ -18,6 +18,8 @@ class Page(http.server.SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(ROOT / "web"), **kwargs)
 
     def do_GET(self):
+        if self.path == "/icon.png":
+            self.path = "/icon-192.png"
         if not self.path.startswith("/faces.wasm"):
             return super().do_GET()
         data = faces()

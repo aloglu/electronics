@@ -24,7 +24,7 @@ X(ping) void ping(uint32_t now,uint32_t ms){canvas.setPing(text,now,ms);}
 X(timer) void timer(uint32_t sec,uint32_t now){if(sec)canvas.startTimer(sec,now);else canvas.stopTimer();}
 X(draw) void draw(int face,int theme,int opt,int twelve,int motion,int row,int hub,int rot,double when,int ms,uint32_t now){
   time_t w=(time_t)when;tm local;gmtime_r(&w,&local);sky.update(w);
-  st.face=face;st.twelve=twelve;st.motion=motion;st.row=row;st.hub=hub;st.rotation=rot;
+  st.face=face;st.twelve=twelve;st.motion=motion;st.row=row;st.hub=st.light=hub;st.rotation=rot;
   if(row<0)dial.close();else dial.step(row,0,false,now);
   Moment t(local,ms,twelve,motion,theme,opt,st.metroCode,st.dialText);
   for(int b=0;b<3;b++){paintBand(st,t,b,"NETWORK TIME",now);memcpy(out+b*240*bandHeight,pixels,sizeof pixels);}

@@ -37,6 +37,12 @@ for i in range(0, len(gz), 16):
 lines += [
     "};",
     f"static constexpr size_t webAppGzLen = {len(gz)};",
+]
+for name, file in (("appManifest", "app.webmanifest"), ("iconSvg", "icon.svg"), ("icon192", "icon-192.png"), ("icon512", "icon-512.png")):
+    data = (ROOT / "web" / file).read_bytes()
+    lines.append(f"static const uint8_t {name}[] PROGMEM = {{{','.join(map(str, data))}}};")
+    lines.append(f"static constexpr size_t {name}Len = {len(data)};")
+lines += [
     "} // namespace deck",
     "",
 ]

@@ -36,6 +36,22 @@ struct Plan {
   int64_t applied=-1;        // the start of the slot that set the face
   bool edited=false;         // the times for the faces are new
 
+  // One note to yourself. It takes turns with the time, and it can stay until you clear it.
+  char note[41]={};
+  bool noteStays=false,noteDirty=false;
+  uint32_t noteSince=0,noteFor=0;
+  void setNote(const char* p,uint32_t seconds,uint32_t now){
+    bool saved=note[0] && noteStays;
+    int n=0;
+    for(;*p && n<40;p++)if(*p>=32 && *p<=126 && *p!='"' && *p!='\\')note[n++]=*p;
+    note[n]=0;
+    noteStays=n && !seconds;noteSince=now;noteFor=(seconds<86400?seconds:86400)*1000;
+    if(!due)nextShow=now;
+    if(saved || noteStays)noteDirty=true;
+  }
+  // Seconds that are left, or -1 for a note that stays
+  int noteLeft(uint32_t now)const{return !note[0]?0:noteStays?-1:int((noteFor-(now-noteSince))/1000);}
+
   static int number(const char*& p,int most){
     if(*p<'0' || *p>'9')return -1;
     long v=0;
@@ -97,6 +113,7 @@ struct Plan {
   // Without a known time, nothing happens.
   const Slot* step(time_t t,bool known,uint32_t now){
     if(due && now-dueSince>=showFor)due=0;
+    if(note[0] && !noteStays && now-noteSince>=noteFor)note[0]=0;
     if(!known){lastMinute=-1;return nullptr;}
     int64_t minute=t/60;
     if(minute==lastMinute && !edited)return nullptr;
@@ -130,8 +147,9 @@ struct Plan {
 
   // The text to show now, or null. The note shows for 10 s, then the clock for 5 s.
   const char* show(uint32_t now){
-    if(!due || int32_t(now-nextShow)<0)return nullptr;
+    if((!due && !note[0]) || int32_t(now-nextShow)<0)return nullptr;
     nextShow=now+15000;
+    if(!due)return note;
     int i=0;
     while(!(due>>i&1))i++;
     return keep.item[i].text;

@@ -93,7 +93,7 @@ void paintBand(const State& st,const Moment& t,int band,const char* source,uint3
   drawOverlays(nowMs);
   if(t.twelve && band==2 && face.corner){
     box(109,225,22,10,0x0000);
-    label(120,226,t.period,1,1,st.hub?knob::on:0xffff);  // amber instead of the Hub light
-  }else if(st.hub)drawHubLamp();
+    label(120,226,t.period,1,1,st.hub && st.light?knob::on:0xffff);  // amber instead of the Hub light
+  }else if(st.hub && st.light)drawHubLamp();
 }
 }
