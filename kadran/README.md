@@ -67,10 +67,8 @@ Wait for the clock face to appear. Run `python3 sync.py` to copy the computer's 
 and time zone. If the port changed, use the new port, for example
 `python3 sync.py --port /dev/ttyACM1`.
 
-The clock sleeps for short times between pictures to save power. It wakes when you press the button.
-It stays awake while a computer uses the USB port. If the computer cannot find the clock,
-press the button once and try again in the next five seconds.
-To keep the board awake all the time, set `enabled` to `false` in `src/Nap.h`.
+The code can put the board to sleep between pictures to save power. This is off for now,
+because the time stopped on the real clock. The switch is `enabled` in `src/Nap.h`.
 
 After each restart, the clock starts at the time you compiled the sketch.
 Set the time again or wait for Wi-Fi to set it.

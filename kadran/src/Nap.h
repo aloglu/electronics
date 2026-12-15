@@ -11,7 +11,8 @@ namespace deck {
 // USB cannot answer during sleep, so the clock stays awake while a computer uses it,
 // after a start, and after a button press.
 struct Nap {
-  static constexpr bool enabled=true;   // set to false to keep the board awake all the time
+  // Sleep is off. With sleep on, the time stopped on the real clock, and the cause is not known yet.
+  static constexpr bool enabled=false;
   static constexpr int shortest=6;      // ms; a shorter rest is not worth the wake-up time
   gpio_num_t button=GPIO_NUM_NC;
   uint32_t awakeUntil=0;
@@ -62,7 +63,7 @@ struct Nap {
   // Measure from one use of the Hub to the next
   void report(){
     int64_t total=esp_timer_get_time()-since;
-    before=total>60000000?int(slept*100/total):-1;
+    before=enabled && total>60000000?int(slept*100/total):-1;
   }
   void restart(){slept=0;since=esp_timer_get_time();}
 };

@@ -27,7 +27,7 @@ TIME CIRCUITS reads its dates and names from [Circuits.h](../Circuits.h). You ca
 `MetroMap.h` holds the METRO map. To change it, edit and run `tools/make_metro.py`.
 
 In `Faces.h`, each face has a time between pictures in milliseconds. It can also have a theme count and a count of option values.
-The clock sleeps between pictures. If a face often stays still, give it a rest function in `Faces.h`.
+The clock rests between pictures. If a face often stays still, give it a rest function in `Faces.h`.
 The function returns the time in milliseconds until the picture can change. The tests check it.
 The sketch sends only the parts of the screen that changed, so small movements can be smooth.
 

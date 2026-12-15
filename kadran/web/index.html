@@ -1552,7 +1552,7 @@ function renderState(){
     const d=state.driftMs/1000;
     power.push(Math.abs(d).toFixed(1)+' S '+(d>=0?'SLOW':'FAST')+' AFTER '+state.driftHours.toFixed(1)+' H');
   }
-  document.getElementById('powerInfo').textContent=power.join(' · ')||'NO MEASUREMENT YET';
+  document.getElementById('powerInfo').textContent=power.join(' · ');
   const tr=document.getElementById('timerReadout');
   const activeSec=state.timerActive?Math.round((state.timerTotalMs||0)/1000):0;
   document.querySelectorAll('#timerPresets [data-sec]').forEach(b=>{
