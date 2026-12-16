@@ -27,8 +27,11 @@ Game 8 is SHUFFLE, which changes the game every five minutes.
 TIME CIRCUITS reads its dates and names from [Circuits.h](../Circuits.h). You can change them in the Hub.
 
 `Artists.h` draws five faces from paintings: LICHTENSTEIN, VAN GOGH, MAGRITTE, MONET and HOKUSAI.
-`Art.h` holds the pictures and the painted letters. They come from the [design](../../design/artist-hours/README.md).
+`Art.h` holds the pictures and the painted letters. They come from the files in `tools/art`.
 To change them, edit and run `tools/make_art.py`. It needs Pillow and NumPy.
+The works of Lichtenstein and Magritte have copyright. The rights stay with their owners.
+The paintings of Van Gogh, Monet and Hokusai are in the public domain.
+The brush numerals on HOKUSAI come from the Yuji Boku font (SIL Open Font License).
 LICHTENSTEIN reads the name in the speech bubble from [Caption.h](../Caption.h). You can change it in the Hub.
 It always says the hour from one to twelve. The other four follow the 12-hour or 24-hour setting.
 On MONET, the reflection moves. SAVER stops it.

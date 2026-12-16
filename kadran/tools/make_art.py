@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write src/faces/Art.h: the paintings and the painted letters of the five art faces.
 
-The pictures come from design/artist-hours/assets. Run this only to change them.
+The pictures come from tools/art. Run this only to change them.
 It needs Pillow and NumPy.
 The paintings have 240 x 240 pixels and 256 colors each. The letters have twice the size
 that the screen shows, so Artists.h can turn them and put them between pixels.
@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
-ASSETS = ROOT / "design/artist-hours/assets"
+ASSETS = ROOT / "tools/art"
 OUT = ROOT / "src/faces/Art.h"
 DIAL = 780            # the design uses a dial of 780 x 780
 SHOW = 240 / DIAL
