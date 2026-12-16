@@ -1,6 +1,7 @@
-// kadran | XIAO ESP32S3 USB desk prototype. No batteries.
+// kadran | XIAO ESP32S3 desk clock
 // Keep USB out when wiring. Display GND -> GND, SCL -> D8, SDA -> D10,
 // DC -> D1, CS -> D3, RST -> D0, button from D4 to GND, VCC -> 3V3.
+// Battery reading: BAT+ -> 220K -> D5 -> 220K -> GND. Never connect BAT+ directly to D5.
 // Check for shorts before connecting USB last.
 #include <Adafruit_GC9A01A.h>
 #include "src/Faces.h"
@@ -62,6 +63,14 @@ void sendStrip(int y){
     lcd.endWrite();
     i=end;
   }
+}
+
+// Two equal resistors give half of the battery voltage on D5
+int readBattery(){
+  analogReadMilliVolts(D5);  // the first result can be wrong
+  int sum=0;
+  for(int i=0;i<16;i++){delayMicroseconds(200);sum+=analogReadMilliVolts(D5);}
+  return sum/8;
 }
 
 void setup(){
@@ -187,6 +196,17 @@ void loop(){
   // Draw again when a note goes away
   static bool noted=false;
   if(noted!=deck::canvas.pingActive(now)){noted=!noted;redraw=true;}
+
+  // Read the battery once a second while SETUP shows it
+  static uint32_t batteryAt=0;
+  if(state.row!=deck::Battery)batteryAt=0;
+  else if(!batteryAt || now-batteryAt>=1000){
+    int mv=readBattery();
+    // Small changes are noise. Show them slowly.
+    mv=batteryAt && abs(mv-state.millivolts)<100?(state.millivolts*3+mv+2)/4:mv;
+    batteryAt=now|1;
+    if(mv!=state.millivolts){state.millivolts=mv;redraw=true;}
+  }
 
   // SETUP and the Hub screen move only for a short time
   bool moving=false;

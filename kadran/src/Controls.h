@@ -52,7 +52,7 @@ struct Button {
   }
 };
 // The items of SETUP. Other options are in the Hub on the phone.
-enum Row {Portal, Saver, Rotate, Format, Rows};
+enum Row {Portal, Saver, Rotate, Format, Battery, Rows};
 struct State {
   static constexpr int maxFaces=24;
   int face=0;
@@ -66,6 +66,7 @@ struct State {
   uint32_t hiddenMask=0;
   char metroCode[4]={'I','S','T',0};
   char dialText[11]={'K','A','D','R','A','N',0};
+  int millivolts=0;   // the last reading of the battery. It is not saved.
   int row=-1;
   bool menu()const{return row>=0;}
   uint8_t pack()const{return (face&15)|(twelve?16:0)|(motion?32:0)|(wifi?64:0);}
@@ -90,7 +91,7 @@ struct State {
     else if(row==Portal){hub=!hub;if(hub)row=-1;}
     else if(row==Format)twelve=!twelve;
     else if(row==Saver)motion=!motion;
-    else rotation=(rotation+1)&3;
+    else if(row==Rotate)rotation=(rotation+1)&3;
   }
 };
 }

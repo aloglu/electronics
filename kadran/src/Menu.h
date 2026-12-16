@@ -1,5 +1,6 @@
 #pragma once
 #include "Controls.h"
+#include "Battery.h"
 #include "Paint.h"
 namespace deck {
 // SETUP and the Hub screen. Both look like a rotary selector with one thing to read at a time.
@@ -106,6 +107,7 @@ const uint16_t menuIcons[Rows+1][13]={
   {0x0000,0x0000,0x1FFC,0x1004,0x16C7,0x16C1,0x16C1,0x16C7,0x1004,0x1FFC,0x0000,0x0000,0x0000},
   {0x01F2,0x060E,0x080E,0x081E,0x1000,0x1000,0x1001,0x0001,0x0001,0x0F02,0x0E02,0x0E0C,0x09F0},
   {0x01F0,0x060C,0x0842,0x0842,0x1041,0x1041,0x1079,0x1001,0x1001,0x0802,0x0802,0x060C,0x01F0},
+  {0x0038,0x0070,0x00E0,0x01C0,0x0380,0x07F8,0x0070,0x00E0,0x01C0,0x0300,0x0600,0x0000,0x0000},
   {0x0000,0x03F8,0x0C06,0x1001,0x03F8,0x0404,0x0000,0x00E0,0x0110,0x0000,0x00E0,0x00E0,0x00E0}};
 // (cx,cy) is the middle of the part that you can see. Empty rows and columns do not count.
 inline void menuIcon(int which,float cx,float cy,int s,int color){
@@ -136,7 +138,7 @@ struct Dial {
     float before=hold;
     bool was=dip;
     dip=held>0;
-    hold=held<Button::late?0:fminf(1,(held-Button::late)/float(Button::full-Button::late));
+    hold=held<Button::late || row==Battery?0:fminf(1,(held-Button::late)/float(Button::full-Button::late));
     return moving || hold!=before || dip!=was;
   }
 };
@@ -169,17 +171,25 @@ inline void settings(const State& st,const char* source){
     if(u>=68 && u<=76 && fabsf(dy*px-dx*py)<=77-u)dot(x,y,on);
   }
   static const char* const turns[4]={"0\xF8","90\xF8","180\xF8","270\xF8"};
+  char volts[24]="CHECK D5",level[8]="--";
+  int charge=batteryLevel(st.millivolts);
+  if(charge>=0){
+    snprintf(volts,sizeof volts,"%d.%02d V",st.millivolts/1000,st.millivolts%1000/10);
+    snprintf(level,sizeof level,"%d%%",charge);
+  }
   // For each item: its name, its value, what a hold does, and a small note
   const char* const text[Rows][4]={
     {"HUB",st.hub?"ON":"OFF",st.hub?"HOLD TO STOP":"HOLD TO START","2 TAPS TO LEAVE"},
     {"SAVER",st.motion?"OFF":"ON",st.motion?"HOLD TO TURN ON":"HOLD TO TURN OFF",st.motion?"LONGER BATTERY":"SAVING BATTERY"},
     {"ROTATE",turns[st.rotation&3],"HOLD TO TURN","KEEP HOLDING"},
-    {"CLOCK",st.twelve?"12 H":"24 H",st.twelve?"HOLD FOR 24 H":"HOLD FOR 12 H",source}};
+    {"CLOCK",st.twelve?"12 H":"24 H",st.twelve?"HOLD FOR 24 H":"HOLD FOR 12 H",source},
+    {"BATTERY",level,volts,charge<0?"NO READING":"ESTIMATE"}};
   const char* const* now=text[st.row];
   label(120,82,now[0],2,2,soft);
   label(120,108,now[1],4,1,strcmp(now[1],"OFF")?pale:soft);
-  label(120,145,now[2],1,0,on);
-  label(120,158,now[3],1,0,soft);
+  bool big=st.row==Battery;  // the voltage is a value too
+  label(120,big?143:145,now[2],big?2:1,0,on);
+  label(120,big?163:158,now[3],1,0,soft);
 }
 
 // A small light at the bottom of a face while the Hub runs, because its radio uses the battery

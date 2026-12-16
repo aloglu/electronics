@@ -51,6 +51,21 @@ Check for loose wires and solder between pins. Check 3V3 and GND with the meter.
 If you hear a steady beep between them, stop. Find the short circuit before you connect USB.
 Keep VCC away from the 5 V pin. Connect USB last.
 
+### Battery reading (optional)
+
+The board cannot read its battery by itself. Two equal resistors give half of the battery voltage to D5.
+Use two 220 kΩ resistors.
+
+```
+BAT+ ──[220K]──●──[220K]── GND
+               └── D5
+```
+
+The middle point goes to D5. Never connect BAT+ directly to D5, because the full voltage can damage the board.
+Before you solder, unplug USB and take the red battery wire off BAT+. Cover its end with tape. Connect it again last.
+Then measure D5 to GND with the meter. It must show between 1.6 and 2.1 volts.
+Without a battery, the number on the BATTERY screen has no meaning.
+
 ## Run the clock
 
 Open a terminal in this folder. Close any serial monitor.
@@ -87,12 +102,13 @@ In SETUP:
 - Tap twice quickly to return to the clock. SETUP also closes by itself after 20 seconds.
 - Wait at least two seconds before you unplug the clock. It saves your changes during this time.
 
-SETUP has four items. The Hub has these settings too, and all the others.
+SETUP has five items. The Hub has the first four too, and all the other settings.
 
 - **HUB** starts or stops the phone web app.
 - **SAVER** makes the battery last longer. See the next section.
 - **ROTATE** turns the picture. Keep holding to turn it again and again.
 - **CLOCK** changes between 12 and 24 hours. The small line shows where the time came from.
+- **BATTERY** shows the charge and the voltage. The charge is an estimate in steps of 10 percent. While the battery charges, it is too high. `CHECK D5` means that there is no correct reading.
 
 ## Save the battery
 

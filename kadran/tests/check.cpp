@@ -100,6 +100,9 @@ int main(){
   st.handle(Tap,faceCount);
   for(int i=1;i<=4;i++){st.handle(Hold,faceCount);assert(st.row==Rotate && st.rotation==(i&3));}
   st.handle(Tap,faceCount);st.handle(Hold,faceCount);assert(st.row==Format && st.twelve);
+  st.handle(Tap,faceCount);st.handle(Hold,faceCount);assert(st.row==Battery && st.rotation==0 && st.twelve);
+  assert(batteryLevel(0)==-1 && batteryLevel(5000)==-1 && batteryLevel(2600)==0 && batteryLevel(3840)==50 && batteryLevel(4200)==100);
+  for(int mv=2500,was=0;mv<=4500;mv++){int l=batteryLevel(mv);assert(l>=was && l<=was+10);was=l;}
   st.handle(Tap,faceCount);assert(st.row==Portal);
   st.handle(Hold,faceCount);assert(st.hub && !st.menu());
   st.handle(Hold,faceCount);st.handle(Hold,faceCount);assert(!st.hub && st.row==Portal);
