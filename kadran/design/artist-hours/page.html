@@ -79,7 +79,7 @@ const F=[{n:'Lichtenstein',f:li,t:'Masterpiece',d:'She says the hour. Brad, who 
 {n:'Van Gogh',f:vg,t:'Sunflowers',d:'He signed the vase “Vincent” and left the cream half below it bare. On some paintings he put the year beside his name. Here he writes the time, in the blue of his signature.',c:['#174f6b','#fbf3cf','#f2c230']},
 {n:'Magritte',f:mg,t:'The Treachery of Images',d:'He painted a pipe and wrote “This is not a pipe.” He is just as firm about the time: “This is not 10:24.”',c:['#2e211b','#f1e8d6','#c98f5a']},
 {n:'Monet',f:mo,live:1,t:'Impression, Sunrise',d:'The orange sun still hangs over the harbour. Its reflection on the water, painted in the same short dabs, now spells the hour and the minutes.',c:['#2f4d4f','#f3ece0','#f0653a']},
-{n:'Hokusai',f:hk,t:'The Great Wave',d:'Hokusai put his title in a tall box in the sky. This one is drawn like it and holds the time, read downwards: 時 marks the hour and 分 the minutes.',c:['#20305f','#f3ead6','#9cc4dc']}].filter(f=>!/*SKIP*/.includes(f.n));
+{n:'Hokusai',f:hk,t:'The Great Wave',d:'Hokusai put his title in a tall box in the sky. This one is drawn like it and holds the time, read downwards: 時 marks the hour and 分 the minutes.',c:['#20305f','#f3ead6','#9cc4dc']}];
 document.querySelector('nav').innerHTML=F.map(f=>`<button type="button">${f.n}</button>`).join('');const tabs=[...document.querySelectorAll('nav button')];
 let on=0,ok=false;const pick=i=>{on=i;const f=F[i];['bg','ink','hit'].forEach((k,j)=>document.documentElement.style.setProperty('--'+k,f.c[j]));$('ti').textContent=f.t;$('de').textContent=f.d;tabs.forEach((b,j)=>b.setAttribute('aria-pressed',j===i));$('nl').hidden=f.n!=='Lichtenstein';show()};
 let mode='live',pose=610,L=0,from=0;

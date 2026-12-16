@@ -19,13 +19,8 @@ python3 build.py
 
 Open `build/index.html` in a browser.
 
-## Pictures that are not here
+## Pictures
 
-The works of Lichtenstein and Magritte have copyright, so their pictures are not in this repository.
-Without them, the build leaves out those two faces. To include them, put these files in `assets/`:
-
-- Lichtenstein: `masterpiece.jpg`, `atlas.png`, `glyphs.json`
-- Magritte: `pipe.jpg`
-
+The works of Lichtenstein and Magritte have copyright. The rights stay with their owners.
 The paintings of Van Gogh, Monet and Hokusai are in the public domain.
 The brush numerals on the Hokusai face come from the Yuji Boku font (SIL Open Font License).
