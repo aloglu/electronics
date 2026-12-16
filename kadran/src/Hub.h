@@ -258,7 +258,7 @@ struct Hub {
 
   void sendJsonState(const State& st, const Sync& sync, uint32_t now) {
     String j;
-    j.reserve(2600);
+    j.reserve(2800);
     j += "{\"face\":";
     j += st.face;
     j += ",\"customFace\":";
@@ -384,7 +384,9 @@ struct Hub {
       j += circuits.names[i];
       j += '"';
     }
-    j += "],\"located\":";
+    j += "],\"caption\":\"";
+    j += caption.who;
+    j += "\",\"located\":";
     j += sky.located ? "true" : "false";
     if (sky.located) {
       j += ",\"lat\":";
@@ -611,6 +613,11 @@ struct Hub {
         String name = server.arg(key[i]);
         name.trim();
         circuits.setName(i, name.c_str());
+        facePrefsDirty = dirty = true;
+      }
+      // The name on LICHTENSTEIN. An empty value is allowed.
+      if (server.hasArg("who")) {
+        caption.set(server.arg("who").c_str());
         facePrefsDirty = dirty = true;
       }
       if (server.hasArg("mcode")) {

@@ -227,7 +227,7 @@ const FACE_CFG={
   17:{oLabel:'SMALL PLATES',opts:['SHOW','HIDE'],o2Label:'HOURLY TIME JUMP',opts2:['ON','OFF'],circuits:true}
 };
 const $=id=>document.getElementById(id),cap=s=>s.charAt(0)+s.slice(1).toLowerCase(),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),p2=n=>String(n).padStart(2,'0');
-const NAMES=['Terminal','Flip clock','Radar','Metro','Orbital','Rain','Swiss rail','Word clock','Lava lamp','Matrix','Arcade','My drawing','Day arc','Nixie','Constellation','Vessel','Seismograph','Time circuits'],MINE=11;
+const NAMES=['Terminal','Flip clock','Radar','Metro','Orbital','Rain','Swiss rail','Word clock','Lava lamp','Matrix','Arcade','My drawing','Day arc','Nixie','Constellation','Vessel','Seismograph','Time circuits','Lichtenstein','Van Gogh','Magritte','Monet','Hokusai'],MINE=11,KISS=18;
 // Small pictures in the style of SETUP on the watch
 const ART={
  left:['.............','.......##....','......###....','.....###.....','....###......','...###.......','..###........','...###.......','....###......','.....###.....','......###....','.......##....','.............'],
@@ -257,8 +257,8 @@ const ascii=t=>String(t??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').rep
 const pause=ms=>new Promise(r=>setTimeout(r,ms)),say=t=>{const e=$('say');e.textContent=t;e.className='on';clearTimeout(say.t);say.t=setTimeout(()=>e.className='',2600)};
 
 // ---------- State. The watch has the real one, and this is a copy.
-let S={face:0,themes:Array(18).fill(0),opts:Array(18).fill(0),hidden:[],start:-1,saver:false,rot:0,twelve:false,light:false,overlay:1,
- sync:false,net:'',place:'None',lat:0,lon:0,code:'IST',dial:'KADRAN',to:'1955-11-05T06:00',from:'1985-10-26T01:20',rows:['DESTINATION TIME','PRESENT TIME','LAST TIME DEPARTED'],plan:[],sched:{on:false,list:[]}};
+let S={face:0,themes:Array(NAMES.length).fill(0),opts:Array(NAMES.length).fill(0),hidden:[],start:-1,saver:false,rot:0,twelve:false,light:false,overlay:1,
+ sync:false,net:'',place:'None',lat:0,lon:0,code:'IST',dial:'KADRAN',to:'1955-11-05T06:00',from:'1985-10-26T01:20',rows:['DESTINATION TIME','PRESENT TIME','LAST TIME DEPARTED'],who:'BRAD DARLING',plan:[],sched:{on:false,list:[]}};
 // What the watch tells, but the phone does not set here
 let W={due:-1,ready:false,wifi:'',own:false,ip:'',source:'',known:true,off:0,asleep:-1,drift:0,hours:0,art:false,clip:false,brand:false};
 if(DEMO)Object.assign(S,{face:15,net:'Home',sync:true,place:'Istanbul',lat:41.01,lon:28.98,plan:[{at:630,days:62,on:true,t:'Call the dentist'},{at:1260,days:127,on:true,t:'Water the plants'}],sched:{on:true,list:[{at:420,face:0,saver:2},{at:1080,face:13,saver:0},{at:1380,face:7,saver:1}]}}),Object.assign(W,{ready:true,wifi:'OK',art:true,source:'NETWORK TIME'});
@@ -275,7 +275,7 @@ const WIRE={
  face:v=>({face:v}),themes:v=>({themes:v.join()}),opts:v=>({opts:v.join()}),hidden:v=>({hmask:v.reduce((m,i)=>m|1<<i,0)>>>0}),start:v=>({bootFace:v}),
  saver:v=>({motion:v?0:1}),rot:v=>({rotation:v}),twelve:v=>({twelve:v?1:0}),light:v=>({light:v?1:0}),overlay:v=>({overlay:v}),sync:v=>({wifi:v?1:0}),
  place:v=>({loc:v==='None'?'':(+S.lat).toFixed(4)+','+(+S.lon).toFixed(4)}),code:v=>({mcode:v}),dial:v=>({dtxt:v}),to:v=>({tcto:v}),from:v=>({tcfrom:v}),
- rows:v=>({tcn0:v[0],tcn1:v[1],tcn2:v[2]}),plan:v=>({plan:v.map(r=>[r.at,r.days,r.on?1:0,r.t].join()).join('\n')}),
+ rows:v=>({tcn0:v[0],tcn1:v[1],tcn2:v[2]}),who:v=>({who:v}),plan:v=>({plan:v.map(r=>[r.at,r.days,r.on?1:0,r.t].join()).join('\n')}),
  sched:v=>({sched:(v.on?1:0)+v.list.map(x=>';'+[x.at,x.face,x.saver].join()).join('')}),
  clock:()=>phoneTime()};
 WIRE.lat=WIRE.lon=()=>WIRE.place(S.place);
@@ -304,9 +304,9 @@ $('link').onclick=()=>sheet(top2(link.online?'Connected':'Looking for the watch'
 let busyUntil=0,later=false,held=false,touched=Date.now();
 function adopt(j){
   if(gone)return;const n={},list=[];
-  n.face=j.face;n.themes=j.faceTheme;n.opts=j.faceOpt;for(let i=0;i<18;i++)if(j.hiddenMask>>>i&1)list.push(i);n.hidden=list;n.start=j.bootFace;n.saver=!j.motion;n.rot=j.rotation;n.twelve=j.twelve;n.light=!!j.light;
+  n.face=j.face;n.themes=j.faceTheme;n.opts=j.faceOpt;for(let i=0;i<NAMES.length;i++)if(j.hiddenMask>>>i&1)list.push(i);n.hidden=list;n.start=j.bootFace;n.saver=!j.motion;n.rot=j.rotation;n.twelve=j.twelve;n.light=!!j.light;
   if(j.note){const end=j.noteLeft<0?Infinity:Date.now()+j.noteLeft*1000;if(!note||note.t!==j.note||note.end!==end&&Math.abs(note.end-end)>3000)note={t:j.note,from:Date.now(),end}}else if(j.note==='')note=null;n.overlay=j.overlay;n.sync=j.wifiAuto;n.net=j.ssid||'';
-  n.lat=j.located?j.lat:0;n.lon=j.located?j.lon:0;n.place=j.located?cityAt(j.lat,j.lon):'None';n.code=j.metroCode;n.dial=j.dialText;n.to=j.circuitTo;n.from=j.circuitFrom;n.rows=j.circuitNames;
+  n.lat=j.located?j.lat:0;n.lon=j.located?j.lon:0;n.place=j.located?cityAt(j.lat,j.lon):'None';n.code=j.metroCode;n.dial=j.dialText;n.to=j.circuitTo;n.from=j.circuitFrom;n.rows=j.circuitNames;n.who=j.caption;
   n.plan=j.plan.map(r=>({at:r[0],days:r[1],on:!!r[2],t:r[3]}));n.sched={on:j.sched.on,list:j.sched.list.map(x=>({at:x[0],face:x[1],saver:x[2]}))};
   const wait={...link.queue,...link.sent};if('place'in wait||'lat'in wait||'lon'in wait)for(const k of['place','lat','lon'])wait[k]=1;
   const was=JSON.stringify([S,note,W.due,W.ready,W.known,W.wifi,W.off>>6,!!timer]);
@@ -358,7 +358,7 @@ const phoneTime=()=>{const d=new Date();return{zone:zoneRule(),time:d.getFullYea
 
 // ---------- Pictures
 const look=(f,th=S.themes[f],o=S.opts[f])=>({theme:th,opt:o,twelve:S.twelve,motion:!S.saver});
-function words(){F.set(0,S.code);F.set(1,S.dial);F.set(2,S.to);F.set(3,S.from);S.rows.forEach((r,i)=>F.set(4+i,r));F.place(S.lat,S.lon,S.place!=='None');F.x.overlay(S.overlay,W.art||clip||drawn?1:0)}
+function words(){F.set(0,S.code);F.set(1,S.dial);F.set(2,S.to);F.set(3,S.from);S.rows.forEach((r,i)=>F.set(4+i,r));F.set(7,S.who);F.place(S.lat,S.lon,S.place!=='None');F.x.overlay(S.overlay,W.art||clip||drawn?1:0)}
 function thumb(c){const f=+c.dataset.f;if(!c.offsetParent&&!c.closest('.sheet'))return;words();F.x.timer(0,0);F.text('');F.x.ping(0,0);const o=look(f,c.dataset.t===undefined?undefined:+c.dataset.t,c.dataset.o===undefined?undefined:+c.dataset.o);F.paint(c.getContext('2d'),F.draw(f,o))}
 const thumbs=()=>document.querySelectorAll('canvas[data-f]').forEach(thumb);
 // The app takes its color from the face: the strongest color in the picture
@@ -438,6 +438,7 @@ faces(){
   if(c&&c.opts2)rows+=opt('o2',cap(c.o2Label),c.opts2,b);
   if(c&&c.metro)rows+=row('City code','<input type="text" data-in="code" maxlength="3" autocapitalize="characters" aria-label="City code" placeholder="None" value="'+esc(S.code)+'">');
   if(c&&c.brand)rows+=row('Dial text','<input type="text" data-in="dial" maxlength="10" aria-label="Dial text, letters or emoji" placeholder="'+(W.brand&&!brandText?'Your emoji':'None')+'" value="'+esc(W.brand?brandText:S.dial)+'">');
+  if(f===KISS)rows+=row('She calls you','<input type="text" data-in="who" maxlength="16" aria-label="The name in the speech bubble" placeholder="No name" value="'+esc(S.who)+'">');
   if(f===MINE)rows+=opt('overlay','Time',['OFF','BOTTOM','TOP'],S.overlay);
   if(rows)h+='<section><h2>Style</h2>'+rows+'</section>';
   if(c&&c.circuits)h+='<section><div class="head"><h2>Dates and labels</h2><button class="t" data-act="film">Reset</button></div>'+S.rows.map((r,i)=>'<label class="f">'+['Top','Middle','Bottom'][i]+'<input type="text" maxlength="18" placeholder="No label" data-in="rows'+i+'" value="'+esc(r)+'"></label>'+(i===1?'':'<input style="margin-top:6px" type="datetime-local" data-in="'+(i?'from':'to')+'" aria-label="'+(i?'Bottom':'Top')+' date" value="'+esc(i?S.from:S.to)+'">')).join('')+'</section>';
@@ -687,16 +688,16 @@ async function brandPicture(text){
 }
 
 // ---------- A safe copy of everything on the phone
-const PART=['face','themes','opts','hidden','start','saver','rot','twelve','light','overlay','place','lat','lon','code','dial','to','from','rows','plan','sched'];
+const PART=['face','themes','opts','hidden','start','saver','rot','twelve','light','overlay','place','lat','lon','code','dial','to','from','rows','who','plan','sched'];
 function copy(){const o={kadran:1,made:new Date().toLocaleDateString('en-CA')};PART.forEach(k=>o[k]=S[k]);if(W.art||drawn)o.art=pad.toDataURL('image/png');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='kadran-'+o.made+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);say('Backup saved to your downloads')}
 async function putBack(file){
   try{
     const o=JSON.parse(await file.text());if(o.kadran!==1)throw 0;
     const num=(v,a,b)=>{v=+v;if(!(v>=a&&v<=b))throw 0;return v},int=(v,a,b)=>num(v,a,b)|0,txt=(v,n)=>ascii(v).slice(0,n),when=v=>/^(\d{4}-\d\d-\d\dT\d\d:\d\d)?$/.test(v)?v:'';
-    const n={face:int(o.face,0,17),themes:S.themes.map((_,i)=>int(o.themes[i]??0,0,63)),opts:S.opts.map((_,i)=>int(o.opts[i]??0,0,63)),hidden:o.hidden.map(v=>int(v,0,17)),start:int(o.start,-1,17),saver:!!o.saver,rot:int(o.rot,0,3),twelve:!!o.twelve,light:!!o.light,overlay:int(o.overlay,0,2),
-      place:o.place==='None'?'None':cityAt(+o.lat,+o.lon),lat:num(o.lat,-90,90),lon:num(o.lon,-180,180),code:txt(o.code,3),dial:txt(o.dial,10),to:when(o.to),from:when(o.from),rows:[0,1,2].map(i=>txt(o.rows[i],18)),
-      plan:o.plan.slice(0,12).map(r=>({at:int(r.at,0,1439),days:int(r.days,1,127),on:!!r.on,t:txt(r.t,40)})).filter(r=>r.t),sched:{on:!!o.sched.on,list:o.sched.list.slice(0,8).map(x=>({at:int(x.at,0,1439),face:int(x.face,0,17),saver:int(x.saver,0,2)}))}};
+    const n={face:int(o.face,0,NAMES.length-1),themes:S.themes.map((_,i)=>int(o.themes[i]??0,0,63)),opts:S.opts.map((_,i)=>int(o.opts[i]??0,0,63)),hidden:o.hidden.map(v=>int(v,0,NAMES.length-1)),start:int(o.start,-1,NAMES.length-1),saver:!!o.saver,rot:int(o.rot,0,3),twelve:!!o.twelve,light:!!o.light,overlay:int(o.overlay,0,2),
+      place:o.place==='None'?'None':cityAt(+o.lat,+o.lon),lat:num(o.lat,-90,90),lon:num(o.lon,-180,180),code:txt(o.code,3),dial:txt(o.dial,10),to:when(o.to),from:when(o.from),rows:[0,1,2].map(i=>txt(o.rows[i],18)),who:o.who===undefined?S.who:txt(o.who,16),
+      plan:o.plan.slice(0,12).map(r=>({at:int(r.at,0,1439),days:int(r.days,1,127),on:!!r.on,t:txt(r.t,40)})).filter(r=>r.t),sched:{on:!!o.sched.on,list:o.sched.list.slice(0,8).map(x=>({at:int(x.at,0,1439),face:int(x.face,0,NAMES.length-1),saver:int(x.saver,0,2)}))}};
     let im=null;if(o.art){im=new Image();im.src=String(o.art).startsWith('data:image/png')?o.art:'';await im.decode()}
     if(im){clip=null;g.drawImage(im,0,0,240,240);artDirty=drawn=true;done();if(!await keepArt())return}
     set(n);say('Backup restored');

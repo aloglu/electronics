@@ -1,7 +1,8 @@
 # Artist Hours
 
 Design of five watch faces for Kadran. Each painting tells the time in its own way.
-This is a browser preview. The faces are not in the firmware yet.
+This is a browser preview. The faces on the clock are in [Artists.h](../../src/faces/Artists.h).
+After you change a picture or a letter here, run `tools/make_art.py`.
 
 | Artist | Painting | The time |
 | --- | --- | --- |

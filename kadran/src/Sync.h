@@ -3,6 +3,7 @@
 #include "Clock.h"
 #include "Sky.h"
 #include "Circuits.h"
+#include "Caption.h"
 #include "Plan.h"
 #include <Preferences.h>
 #include <WiFi.h>
@@ -57,6 +58,7 @@ struct Sync {
       Circuits::setDate(circuits.from,store.getString("tcfrom",circuits.from).c_str());
       const char* keys[3]={"tcn0","tcn1","tcn2"};
       for(int i=0;i<3;i++){String name=store.getString(keys[i],circuits.names[i]);circuits.setName(i,name.c_str());}
+      caption.set(store.getString("who",caption.who).c_str());  // may be empty
       if(store.getBytesLength("plan")==sizeof plan.keep)store.getBytes("plan",&plan.keep,sizeof plan.keep);
       plan.check(count);
       plan.setNote(store.getString("note","").c_str(),0,0);plan.noteDirty=false;
@@ -127,6 +129,7 @@ struct Sync {
     store.putString("tcfrom",circuits.from);
     const char* keys[3]={"tcn0","tcn1","tcn2"};
     for(int i=0;i<3;i++)store.putString(keys[i],circuits.names[i]);
+    store.putString("who",caption.who);
   }
   bool locate(const char* text){
     if(!available)return false;

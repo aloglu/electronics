@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DST = ROOT / "src" / "WebFaces.h"
 INPUTS = [ROOT / "web" / "faces.cpp"] + [ROOT / "src" / f"{n}.h" for n in
-          ("Canvas", "Circuits", "Clock", "Controls", "Faces", "Menu", "Paint", "Sky")] + sorted((ROOT / "src" / "faces").glob("*.h"))
+          ("Canvas", "Caption", "Circuits", "Clock", "Controls", "Faces", "Menu", "Paint", "Sky")] + sorted((ROOT / "src" / "faces").glob("*.h"))
 GFX = Path(os.environ.get("GFX_DIR", Path.home() / "Arduino/libraries/Adafruit_GFX_Library"))
 
 mark = hashlib.sha256(b"".join(p.name.encode() + p.read_bytes() for p in INPUTS)).hexdigest()[:12]

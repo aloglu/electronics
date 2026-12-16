@@ -53,7 +53,7 @@ int main(){
     sky=Sky{};sky.place(41.01f,28.98f);sky.update(at(2026,12,14,21,0));
   }
   State st;
-  assert(faceCount==18 && !strcmp(faces[customFaceIndex].name,"CUSTOM"));
+  assert(faceCount==23 && !strcmp(faces[customFaceIndex].name,"CUSTOM"));
   Button b;
   assert(b.poll(true,4)==None && b.poll(false,20)==None);
   assert(b.poll(true,40)==None && b.poll(true,72)==None);
@@ -125,7 +125,7 @@ int main(){
     p.step(at(19,10,28),true,0xffffff00U);p.step(at(19,10,31),true,0xffffff00U);assert(p.due==2);  // Saturday, after a short pause
     p.step(at(19,10,32),true,0xffffff00U+Plan::showFor);assert(!p.due);
     assert(p.setSlots("1;420,0,2;1080,13,0;1380,7,1",faceCount));
-    for(const char* bad:{"2","1;420,18,0","1;420,1,3","1;420,1","1,420","1;1440,1,0"})assert(!p.setSlots(bad,faceCount) && p.keep.slots==3);
+    for(const char* bad:{"2","1;420,23,0","1;420,1,3","1;420,1","1,420","1;1440,1,0"})assert(!p.setSlots(bad,faceCount) && p.keep.slots==3);
     const Slot* s=p.step(at(19,10,32),true,0);assert(s && s->face==0 && s->saver==2);
     assert(!p.step(at(19,10,33),true,0) && p.setSlots("1;420,0,2;1080,13,0;1380,7,1",faceCount) && !p.step(at(19,10,34),true,0));
     assert(!p.step(at(19,17,59),true,0));
@@ -154,6 +154,11 @@ int main(){
   assert(!strcmp(Moment(plain,0,false,true,0,0,"IST","HELLO").brand,"HELLO"));
   // Dates and names for TIME CIRCUITS. Empty is allowed, and a bad date changes nothing.
   Circuits own;
+  // The name on LICHTENSTEIN. Empty is allowed.
+  Caption her;
+  her.set("  mia \"x\\ ");assert(!strcmp(her.who,"MIA X"));
+  her.set("A name that is much too long");assert(!strcmp(her.who,"A NAME THAT IS M"));
+  her.set("   ");assert(!her.who[0]);
   assert(Circuits::setDate(own.to,"2000-02-29T23:59") && !strcmp(own.to,"2000-02-29T23:59"));
   assert(!Circuits::setDate(own.to,"1900-02-29T00:00") && !Circuits::setDate(own.to,"2015-10-21T24:00"));
   assert(!Circuits::setDate(own.to,"2015-10-21 04:29") && !Circuits::setDate(own.to,"2015-10-21T04:29:00"));

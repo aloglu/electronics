@@ -18,6 +18,7 @@ X(settext) void settext(int which){
   if(which==2)Circuits::setDate(circuits.to,text);
   if(which==3)Circuits::setDate(circuits.from,text);
   if(which>=4&&which<7)circuits.setName(which-4,text);
+  if(which==7)caption.set(text);
 }
 X(overlay) void overlay(int o,int has){canvas.overlay=o;canvas.frame=art;canvas.hasArt=has;}
 X(ping) void ping(uint32_t now,uint32_t ms){canvas.setPing(text,now,ms);}

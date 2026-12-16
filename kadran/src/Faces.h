@@ -20,6 +20,7 @@
 #include "faces/Vessel.h"
 #include "faces/Seismo.h"
 #include "faces/TimeCircuits.h"
+#include "faces/Artists.h"
 namespace deck {
 // How long a picture stays correct, in milliseconds. The sketch sleeps for this time.
 // A face without its own function uses its interval, and always draws again at each new second.
@@ -78,7 +79,12 @@ const Face faces[]={
   {"CONSTELLATION",drawConstellation,0x0021,160,false},
   {"VESSEL",drawVessel,0x0062,120,false},
   {"SEISMOGRAPH",drawSeismo,0x0862,120,false,4,4,restSeismo},
-  {"TIME CIRCUITS",drawTimeCircuits,0x0841,70,false,1,4,restCircuits}
+  {"TIME CIRCUITS",drawTimeCircuits,0x0841,70,false,1,4,restCircuits},
+  {"LICHTENSTEIN",drawLichtenstein,0,0,false,1,1,restMinute},
+  {"VAN GOGH",drawVanGogh,0,0,false,1,1,restMinute},
+  {"MAGRITTE",drawMagritte,0,0,false,1,1,restMinute},
+  {"MONET",drawMonet,0,monetStep,false,1,1,restMonet},
+  {"HOKUSAI",drawHokusai,0,0,false,1,1,restMinute}
 };
 constexpr int faceCount=sizeof faces/sizeof faces[0];
 // Saved settings use these positions. Add new faces at the end, and leave CUSTOM here.
